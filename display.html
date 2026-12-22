@@ -1,0 +1,1280 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大阪ブロック年末会議　対応トーナメント｜表示用</title>
+<style>
+
+  *,*::before,*::after{box-sizing:border-box}
+  :root{
+    --bg:#f7f8fa; --card:#ffffff; --ink:#14161a; --ink2:#3d434e; --muted:#79818f; --dim:#a3aab6;
+    --line:#e8eaef; --line2:#d9dee6;
+    --accent:#2b57d6; --accent-soft:#eef2ff; --accent-line:#c8d4f7; --accent-ink:#1b3fa8;
+    --ok:#1f9d63; --warn:#a8620a;
+  }
+  html,body{margin:0}
+  body{
+    background:var(--bg);color:var(--ink);min-height:100vh;
+    font-family:"Inter","Helvetica Neue",Arial,"Hiragino Sans","Yu Gothic UI","Noto Sans JP","Meiryo",sans-serif;
+    -webkit-font-smoothing:antialiased;font-feature-settings:"palt" 1;
+    padding:20px 24px 30px;
+  }
+  .app{max-width:1820px;margin:0 auto}
+
+  .top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:13px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px}
+  .mark{width:9px;height:9px;background:var(--accent);transform:rotate(45deg);border-radius:1px}
+  .bt{font-size:17px;font-weight:800;letter-spacing:.12em}
+  .bt.sub{font-size:12px;letter-spacing:.2em;color:var(--muted)}
+
+  .topic{
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04),0 12px 28px -18px rgba(16,24,40,.22);
+    padding:15px 24px;display:flex;align-items:center;gap:18px;flex:none;
+    min-height:88px;margin-bottom:14px;border-left:3px solid var(--accent);
+  }
+  .topic-main{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:6px}
+  .topic-label{font-size:10px;font-weight:800;letter-spacing:.26em;color:var(--accent)}
+  .topic-text{font-size:clamp(18px,1.9vw,31px);font-weight:800;line-height:1.42;color:var(--ink);word-break:break-word}
+  .topic-text.empty{color:var(--dim);font-weight:700;font-size:clamp(14px,1.2vw,19px);letter-spacing:.06em}
+  .topic-text.pop{animation:pop .45s cubic-bezier(.2,1.3,.4,1)}
+  @keyframes pop{0%{opacity:0;transform:translateY(7px)}100%{opacity:1;transform:none}}
+
+  /* ---------- 投票 ---------- */
+  .vote{
+    display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:0;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;
+    box-shadow:0 1px 2px rgba(16,24,40,.04),0 12px 28px -18px rgba(16,24,40,.22);
+    margin-bottom:0;flex:none;
+  }
+  @media(max-width:980px){.vote{grid-template-columns:1fr}}
+  .vote-main{padding:8px 16px 9px;min-width:0}
+  .vote-head{display:flex;align-items:center;gap:9px;margin-bottom:8px;flex-wrap:wrap}
+  .vote-label{font-size:9.5px;font-weight:800;letter-spacing:.26em;color:var(--accent)}
+  .vote-match{font-size:11px;font-weight:800;color:var(--ink);background:#f2f4f7;border-radius:999px;padding:3px 10px}
+  .vote-rem{font-size:11px;font-weight:900;color:#137a4c;font-variant-numeric:tabular-nums}
+  .vote-flag{font-size:9.5px;font-weight:900;letter-spacing:.06em;border-radius:999px;padding:3px 9px;margin-left:auto;border:1px solid}
+  .vote-flag.open{color:#137a4c;border-color:#c6e9d8;background:#eefaf4}
+  .vote-flag.closed{color:var(--muted);border-color:var(--line2);background:#fbfbfc}
+
+  .vote-vs{display:flex;gap:8px;align-items:stretch}
+  .vp{
+    flex:1 1 0;min-width:0;border:1.5px solid var(--line2);background:#fff;border-radius:11px;padding:7px 14px;
+    font:inherit;text-align:left;transition:.15s;display:flex;flex-direction:column;gap:3px;cursor:pointer;
+    position:relative;
+  }
+  .vp:hover:not(:disabled){border-color:#b9c2d0;background:#fafbfd}
+  .vp:disabled{cursor:default}
+  .vp .nm{font-size:clamp(16px,1.6vw,23px);font-weight:900;color:var(--ink);letter-spacing:.01em;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+  .vp .sub{font-size:9.5px;font-weight:800;color:var(--dim);letter-spacing:.04em}
+  .vp.chosen{border-color:var(--accent);border-width:2px;background:var(--accent-soft)}
+  .vp.chosen .nm{color:var(--accent-ink)}
+  .vp .tick{position:absolute;top:7px;right:10px;font-size:10px;font-weight:900;color:var(--accent-ink)}
+  .vote-closed-note{font-size:11px;font-weight:800;line-height:1.55;color:var(--muted);background:#fafbfc;
+    border:1px solid var(--line);border-radius:9px;padding:8px 12px;width:100%}
+
+  .vote-flash{font-size:10.5px;font-weight:800;line-height:1.5;border-radius:8px;padding:6px 10px;
+    margin-top:7px;display:none;background:#fafbfc;border:1px solid var(--line);color:var(--muted)}
+  .vote-flash.show{display:block}
+  .vote-flash.ok{background:#eefaf4;border-color:#c6e9d8;color:#137a4c}
+  .vote-flash.warn{background:#fff8ec;border-color:#f2ddab;color:#8a6114}
+
+  .vote-side{padding:8px 16px 9px;border-left:1px solid var(--line);background:#fcfcfd;min-width:0}
+  @media(max-width:980px){.vote-side{border-left:none;border-top:1px solid var(--line)}}
+  .vote-side-head{display:flex;align-items:baseline;gap:9px;margin-bottom:6px}
+  .vote-side-head .t{font-size:9.5px;font-weight:900;letter-spacing:.22em;color:var(--accent)}
+  .vote-side-head .s{font-size:10px;font-weight:800;color:var(--dim);margin-left:auto;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .cls-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+  .cls{
+    position:relative;border:1px solid var(--line2);background:#fff;color:var(--ink2);border-radius:7px;
+    padding:5px 3px;font:inherit;font-size:10.5px;font-weight:800;cursor:pointer;transition:.13s;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+  }
+  .cls:hover{border-color:#c2c9d4;background:#f9fafb}
+  .cls.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+  .cls.voted{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent-ink)}
+  .cls.sel.voted{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .cls-grid.locked{opacity:.55}
+  .cls-grid.locked .cls{cursor:not-allowed}
+  .vote-hint{font-size:9.5px;line-height:1.5;color:var(--dim);font-weight:700;margin-top:6px}
+  .room-timer{display:none;font-size:clamp(20px,2.2vw,30px);font-weight:900;color:var(--accent-ink);letter-spacing:.02em;
+    font-variant-numeric:tabular-nums;background:var(--accent-soft);border:1px solid var(--accent-line);
+    border-radius:12px;padding:11px 22px;text-align:center;flex:none;white-space:nowrap}
+  .room-timer.show{display:block}
+  .room-timer.urgent{color:#c0392b;background:#fdf0ee;border-color:#f0c8c0}
+  .cls-grid.blanked .cls{pointer-events:none}
+  .cls.blank{color:transparent;cursor:default;background:#fafbfc}
+
+  /* ---------- ブラケット ---------- */
+  .brwrap{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:16px 20px 18px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,24,40,.04),0 12px 28px -18px rgba(16,24,40,.22);
+    overflow-x:auto;overflow-y:hidden}
+  .lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
+  .lines path{fill:none;stroke:#b7c1d1;stroke-width:3.4;stroke-linejoin:round;stroke-linecap:round}
+  .lines path.on{stroke:var(--accent);stroke-opacity:.85;stroke-width:5}
+
+  .bracket{position:relative;z-index:1;display:block;min-width:0;height:auto}
+  .bracket .rlabels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:46px;min-width:840px;margin-bottom:4px}
+  .bracket .rlabels .round-label{display:flex;align-items:baseline;gap:8px;padding:0 2px 8px;border-bottom:1px solid var(--line)}
+  .bracket .rlabels .round-label .en{font-size:9.5px;font-weight:900;letter-spacing:.22em;color:var(--accent)}
+  .bracket .rlabels .round-label .jp{font-size:11px;font-weight:800;color:var(--ink2)}
+  .bracket .rlabels .round-label .cnt{font-size:10px;font-weight:700;color:var(--dim);margin-left:auto;letter-spacing:.04em}
+  .bracket .brgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-rows:repeat(12,minmax(0,1fr));column-gap:46px;row-gap:0;height:760px;min-width:840px;position:relative}
+  .bracket .cell{display:flex;align-items:center;min-width:0;min-height:0}
+  .bracket .cell .match{width:100%;flex:none;min-height:0;
+    display:flex;flex-direction:column;justify-content:center;gap:2px;overflow:hidden}
+  .bracket .cell .champ{width:100%;margin-top:6px}
+
+  .match{background:#fcfcfd;border:1px solid var(--line);border-radius:10px;padding:5px;
+    display:flex;flex-direction:column;gap:4px;transition:box-shadow .2s,border-color .2s}
+  .match.final{border-color:#14161a;background:#fff;box-shadow:0 0 0 3px rgba(20,22,26,.04)}
+  .match.voting{border-color:var(--accent);box-shadow:0 0 0 3px rgba(43,87,214,.12)}
+  .mtag{display:flex;align-items:center;gap:6px;padding:2px 4px 3px;font-size:9px;font-weight:900;color:var(--dim);
+    letter-spacing:.03em;flex:none}
+  .mtag .badge{margin-left:auto;font-size:8px;font-weight:900;color:var(--accent-ink);background:var(--accent-soft);
+    border:1px solid var(--accent-line);border-radius:999px;padding:1px 6px;letter-spacing:0}
+
+  .side{display:flex;align-items:center;gap:8px;padding:7px 10px;border-radius:7px;
+    background:#fff;border:1px solid #f0f2f5;border-left:3px solid #e6e9ee;min-height:34px}
+  .match[data-size="3"] .side{min-height:31px;padding:6px 10px}
+  .side .nm{font-size:clamp(12.5px,1.02vw,17px);font-weight:700;color:var(--ink2);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;letter-spacing:.01em}
+  .match[data-size="3"] .side .nm{font-size:clamp(12px,.95vw,16px)}
+  .side .crown{width:15px;flex:none;font-size:12px;text-align:center;line-height:1}
+  .side.win{background:var(--accent-soft);border-color:var(--accent-line);border-left-color:var(--accent)}
+  .side.win .nm{color:var(--accent-ink);font-weight:800}
+  .side.lose{background:#fbfbfc}
+  .side.lose .nm{color:var(--dim);text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:#cdd3dc}
+  .side.empty{background:#fafbfc;border-left-color:#eef0f4}
+  .side.empty .nm{color:var(--dim);font-weight:700;letter-spacing:.06em}
+
+  .champ{border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fbfbfc;
+    display:flex;flex-direction:column;gap:3px}
+  .champ .lbl{font-size:8.5px;font-weight:900;letter-spacing:.24em;color:var(--dim)}
+  .champ .nm{font-size:15px;font-weight:900;color:var(--ink)}
+  .champ.empty .nm{font-size:11.5px;font-weight:700;color:var(--dim)}
+
+  /* ---------- 勝ち上がりの前面告知 ---------- */
+  .announce{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;
+    background:rgba(10,14,26,.66);backdrop-filter:blur(2px)}
+  .announce.show{display:flex}
+  .announce-card{background:#fff;border-radius:22px;padding:44px 66px;text-align:center;
+    box-shadow:0 30px 90px rgba(10,14,26,.45);max-width:min(92vw,780px);
+    animation:annpop .5s cubic-bezier(.2,1.4,.35,1)}
+  @keyframes annpop{0%{opacity:0;transform:scale(.72)}100%{opacity:1;transform:scale(1)}}
+  .announce-label{font-size:13px;font-weight:900;letter-spacing:.4em;color:var(--accent)}
+  .announce-label.final{color:#8a6114}
+  .announce-name{font-size:clamp(48px,7vw,96px);font-weight:900;color:var(--ink);line-height:1.15;margin:10px 0 4px;
+    word-break:break-word}
+  .announce-sub{font-size:16px;font-weight:800;color:var(--ink2)}
+  .announce-close{margin-top:20px;border:1px solid var(--line2);background:#fff;border-radius:999px;
+    padding:10px 28px;font:inherit;font-size:13px;font-weight:800;color:var(--ink2);cursor:pointer}
+  .announce-close:hover{border-color:#bcc4d0}
+  .cls.taken{opacity:.45;cursor:not-allowed;border-style:dashed}
+  .taken-tag{display:inline-block;margin-left:6px;font-size:9px;font-weight:900;letter-spacing:.06em;
+    color:#fff;background:#98a1b0;border-radius:6px;padding:1px 6px;vertical-align:1px}
+  /* ---------- 決勝：動画＋結果発表 ---------- */
+  .finalov{position:fixed;inset:0;z-index:400;display:none;background:rgba(6,9,18,.94);
+    align-items:center;justify-content:center;flex-direction:column;gap:16px;padding:24px}
+  .finalov.show{display:flex}
+  .finalov video{max-width:min(88vw,1080px);max-height:70vh;border-radius:14px;background:#000;
+    box-shadow:0 30px 90px rgba(0,0,0,.6)}
+  .final-unmute{font-size:12px;font-weight:900;color:#ffd76a;letter-spacing:.06em}
+  .final-skip{font-size:12px;font-weight:900;color:#aab3c2;border:1px solid #3a4356;border-radius:999px;
+    padding:7px 18px;cursor:pointer;background:rgba(255,255,255,.04)}
+  .final-res{display:none;flex-direction:column;gap:10px;background:#fff;border-radius:20px;padding:30px 44px;
+    box-shadow:0 30px 90px rgba(0,0,0,.5);min-width:min(80vw,460px)}
+  .fr-title{font-size:24px;font-weight:900;text-align:center;margin-bottom:6px;letter-spacing:.1em}
+  .fr-row{display:flex;align-items:center;gap:14px;padding:10px 14px;border-radius:10px;background:#f6f8fb;font-weight:900}
+  .fr-row.win{background:#fff7e0;border:1px solid #f0d98c}
+  .fr-rank{font-size:14px;font-weight:900;color:#8a93a5;min-width:34px}
+  .fr-row.win .fr-rank{color:#c99a17}
+  .fr-name{font-size:18px;font-weight:900;color:var(--ink);flex:1}
+  .fr-votes{font-size:20px;font-weight:900;color:var(--accent)}
+  .fr-champ{font-size:16px;font-weight:900;text-align:center;color:#b8860b;margin-top:4px}
+  .fr-close{margin-top:10px;align-self:center;font:inherit;font-size:13px;font-weight:900;border:1px solid #c9d0da;
+    background:#fff;border-radius:10px;padding:9px 30px;cursor:pointer}
+  .fr-close:hover{border-color:#8a93a5}
+  /* ---------- 決勝結果発表動画 ---------- */
+  .vidwrap{position:fixed;inset:0;z-index:400;display:none;align-items:center;justify-content:center;
+    background:rgba(8,10,18,.97)}
+  .vidwrap.show{display:flex}
+  .vidwrap video{max-width:min(92vw,1280px);max-height:82vh;border-radius:14px;
+    box-shadow:0 30px 90px rgba(0,0,0,.6);background:#000}
+  .vidskip{position:fixed;right:22px;bottom:22px;font:inherit;font-size:14px;font-weight:900;
+    padding:11px 26px;border:1px solid #6b7280;border-radius:999px;background:rgba(255,255,255,.14);
+    color:#fff;cursor:pointer}
+  .vidskip:hover{background:rgba(255,255,255,.26)}
+  .vidnote{position:fixed;left:0;right:0;bottom:26px;text-align:center;
+    font:800 12.5px/1 "Inter","Yu Gothic UI",sans-serif;color:#9aa3b2;letter-spacing:.06em}
+
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand"><span class="mark"></span><span class="bt">大阪ブロック年末会議　対応トーナメント</span></div>
+    <div class="brand"><span class="bt sub">表示用</span></div>
+  </header>
+
+  <section class="topic">
+    <div class="topic-main">
+      <span class="topic-label">今回のお題</span>
+      <span class="topic-text empty" id="topic">お題はまだありません</span>
+    </div>
+    <span class="room-timer" id="roomTimer"></span>
+  </section>
+
+  <div class="brwrap" id="brwrap">
+    <svg class="lines" id="lines"></svg>
+    <div class="bracket" id="bracket"></div>
+  </div>
+
+  <section class="vote">
+    <div class="vote-main">
+      <div class="vote-head">
+        <span class="vote-label">投票</span>
+        <span class="vote-match" id="voteMatchName">対戦カード待ち</span>
+        <span class="vote-rem" id="voteRem"></span>
+        <span class="vote-flag closed" id="voteFlag">受付前</span>
+      </div>
+      <div class="vote-vs" id="voteVs"></div>
+      <div class="vote-flash" id="voteFlash"></div>
+    </div>
+    <div class="vote-side">
+      <div class="vote-side-head">
+        <span class="t">あなたの教室</span>
+        <span class="s" id="voterLabel">未選択</span>
+      </div>
+      <div class="cls-grid" id="clsGrid"></div>
+      <p class="vote-hint">教室をえらんでから、投票したい教室を押してください。一度投票すると、この画面では教室を変更できません（次の対戦の開始とともに選び直せます）。同じ教室は1試合につき1回です。</p>
+    </div>
+  </section>
+
+  <div class="vidwrap" id="vidWrap">
+    <video id="vidFinal" src="result.mp4" muted playsinline preload="auto"></video>
+    <button type="button" class="vidskip" id="vidSkip">スキップ</button>
+    <div class="vidnote">結果発表の動画を再生しています…（スキップを押すとすぐ結果が出ます）</div>
+  </div>
+  <div class="announce" id="announce" role="dialog" aria-live="polite">
+    <div class="announce-card" id="annCard">
+      <div class="announce-label" id="annLabel">WINNER</div>
+      <div class="announce-name" id="annName"></div>
+      <div class="announce-sub" id="annSub"></div>
+      <button type="button" class="announce-close" id="btnAnnClose">閉じる</button>
+    </div>
+    <div class="finalov" id="finalOv" role="dialog" aria-live="polite">
+    <video id="finalVid" playsinline preload="auto"></video>
+    <div class="final-unmute" id="finalUnmute" style="display:none">🔊 画面の動画をタップすると音ありで再生されます</div>
+    <div class="final-skip" id="finalSkip">動画をスキップして結果を見る</div>
+    <div class="final-res" id="finalRes"></div>
+  </div>
+</div>
+
+</div>
+<script>
+(function(){
+  'use strict';
+
+  /* ==== 同期レイヤー：同じブラウザ内は即時、別端末はFirebase経由で連動 ==== */
+  var BC = ('BroadcastChannel' in window) ? new BroadcastChannel('tourney-sync') : null;
+  function bcMsg(m){ try{ if(BC) BC.postMessage(m); }catch(e){} }
+  if(BC) BC.onmessage = function(e){
+    try{ window.dispatchEvent(new MessageEvent('message', { data: e.data })); }catch(err){}
+  };
+
+  /* ▼▼ Firebaseの設定（Realtime Database） ▼▼ */
+  var FB_CFG = {
+    apiKey: "AIzaSyADFpRpjK5UA-hJr59_Jck9M2mw82A6GYI",
+    authDomain: "tournament-9ba9b.firebaseapp.com",
+    databaseURL: "https://tournament-9ba9b-default-rtdb.firebaseio.com",
+    projectId: "tournament-9ba9b"
+  };
+  var CLOUD = { mode:'off', ref:null, busy:false, ready:false, pending:false };
+  function setCloudStatus(txt, kind){
+    try{
+      var b = document.getElementById('cloudStatus');
+      if(!b){
+        b = document.createElement('div');
+        b.id = 'cloudStatus';
+        b.style.cssText = 'position:fixed;left:10px;bottom:10px;z-index:950;font:800 10.5px/1.5 Inter,"Yu Gothic UI",sans-serif;padding:5px 11px;border-radius:999px;background:#fff;border:1px solid #d9dee6;color:#79818f;box-shadow:0 2px 8px rgba(16,24,40,.10)';
+        document.body.appendChild(b);
+      }
+      b.textContent = '同期: ' + txt;
+      b.style.borderColor = kind === 'ok' ? '#bfe6d4' : (kind === 'err' ? '#f2c9c9' : '#d9dee6');
+      b.style.color = kind === 'ok' ? '#137a4c' : (kind === 'err' ? '#b03a34' : '#79818f');
+      b.style.background = kind === 'ok' ? '#f2fbf6' : (kind === 'err' ? '#fff6f5' : '#fff');
+    }catch(e){}
+  }
+  function cloudAfter(){ try{ syncDrum(); render(); detectWinners(); }catch(e){} }
+  function cloudPull(remote){
+    try{
+      var v = (typeof remote === 'string') ? JSON.parse(remote) : remote;
+      CLOUD.ready = true;
+      var n = normalize(v);
+      if(!n) return;
+      var rE = Number(n.epoch) || 0, lE = Number(state.epoch) || 0;
+      if(rE < lE){ cloudPush(); return; }
+      var rRev = Number(n.rev) || 0, lRev = Number(state.rev) || 0;
+      if(rE > lE){
+        state = n;
+        cloudAfter();
+        cloudPush();
+      }else if(rRev > lRev){
+        n.votes = mergeVotes(state.votes, n.votes);
+        state = n;
+        cloudAfter();
+      }else{
+        var mv = mergeVotes(state.votes, n.votes);
+        if(JSON.stringify(mv) !== JSON.stringify(state.votes)){
+          state.votes = mv;
+          state.rev = (Number(state.rev) || 1) + 1;
+          cloudAfter();
+          cloudPush();
+        }
+      }
+    }catch(e){}
+  }
+  function cloudPush(){
+    if(!CLOUD.ready){ CLOUD.pending = true; return; }
+    if(CLOUD.mode === 'fb' && CLOUD.ref){
+      try{ CLOUD.ref.set(JSON.stringify(state)); }catch(e){}
+    }else if(CLOUD.mode === 'api'){
+      try{ fetch('/api/state', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(state) }); }catch(e){}
+    }
+  }
+  function fbReady(){
+    setCloudStatus('Firebaseに接続中…', '');
+    var urls = [
+      FB_CFG.databaseURL,
+      String(FB_CFG.databaseURL).replace('default-rtdb.firebaseio.com', 'default-rtdb.asia-southeast1.firebasedatabase.app')
+    ];
+    var pick = 0;
+    function probeNext(){
+      if(pick >= urls.length){ startSdk(urls[0]); return; }
+      var u = urls[pick++];
+      try{
+        fetch(u + '/.json').then(function(r){
+          if(r.status === 404){ probeNext(); } else { startSdk(u); }
+        }).catch(function(){ startSdk(urls[0]); });
+      }catch(e){ startSdk(urls[0]); }
+    }
+    function startSdk(dbUrl){
+      FB_CFG.databaseURL = dbUrl;
+      var a = document.createElement('script');
+      a.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
+      var f = document.createElement('script');
+      f.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js';
+      var n = 0;
+      function fail(){
+        CLOUD.mode = 'off';
+        setCloudStatus('Firebase接続エラー（DB作成・ルール設定を確認）', 'err');
+        apiProbe();
+      }
+      function done(){
+        if(++n < 2) return;
+        try{
+          firebase.initializeApp(FB_CFG);
+          CLOUD.ref = firebase.database().ref('tourney/state');
+          CLOUD.ref.on('value', function(snap){
+            CLOUD.mode = 'fb';
+            setCloudStatus('Firebase接続中（全端末リアルタイム）', 'ok');
+            var v = snap.val();
+            if(v){ cloudPull(v); }
+            else{ CLOUD.ready = true; if(CLOUD.pending) cloudPush(); }
+          }, function(){ fail(); });
+        }catch(e){ fail(); }
+      }
+      a.onload = done; f.onload = done;
+      a.onerror = fail; f.onerror = fail;
+      document.head.appendChild(a); document.head.appendChild(f);
+    }
+    probeNext();
+  }
+  function apiProbe(){
+    try{
+      fetch('/api/state').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+        if(j){
+          CLOUD.mode = 'api';
+          setCloudStatus('サーバー同期オン', 'ok');
+          if(!j.empty){ cloudPull(j); }
+          else{ CLOUD.ready = true; if(CLOUD.pending) cloudPush(); }
+        }else{
+          CLOUD.ready = true; if(CLOUD.pending) cloudPush();
+        }
+      }).catch(function(){ CLOUD.ready = true; if(CLOUD.pending) cloudPush(); });
+    }catch(e){}
+  }
+  (function(){
+    fbReady();
+  })();
+  setTimeout(function(){ if(!CLOUD.ready){ CLOUD.ready = true; if(CLOUD.pending) cloudPush(); } }, 4000);
+  setInterval(function(){
+    if(CLOUD.mode !== 'api' || CLOUD.busy) return;
+    CLOUD.busy = true;
+    fetch('/api/state').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if(j && !j.empty) cloudPull(j);
+      CLOUD.busy = false;
+    }).catch(function(){ CLOUD.busy = false; });
+  }, 2500);
+
+
+
+  var KEY = 'tourney_board_v6';
+  var NAMES_DEFAULT = ['梅田','京橋','新大阪','天王寺','寝屋川','枚方','門真','高槻','本町','松原','阪急茨木','JR茨木'];
+
+  var ROUNDS = [
+    { en:'ROUND 1', jp:'1回戦',  ids:['r1a','r1b','r1c','r1d','r1e','r1f'], size:2, final:false },
+    { en:'ROUND 2', jp:'2回戦',  ids:['r2a','r2b','r2c'], size:2, final:false },
+    { en:'FINAL',   jp:'3回戦（決勝）', ids:['r3a'], size:3, final:true }
+  ];
+  var MATCH_IDS = [], SIZE_OF = {}, LABEL = {}, GROUP = ['A組','B組','C組','D組','E組','F組'];
+  ROUNDS.forEach(function(rd){
+    rd.ids.forEach(function(m, i){
+      MATCH_IDS.push(m); SIZE_OF[m] = rd.size;
+      LABEL[m] = rd.final ? '決勝（3回戦 A組）' : (rd.ids.length === 1 ? rd.jp + ' A組' : rd.jp + ' ' + GROUP[i]);
+    });
+  });
+
+/* A+B→2回戦A / C+D→2回戦B / E+F→2回戦C / 2回戦A・B・Cの勝者→決勝（3回戦A組・3組対戦） */
+  var SRC = {
+    r1a:[{p:0},{p:1}], r1b:[{p:2},{p:3}], r1c:[{p:4},{p:5}],
+    r1d:[{p:6},{p:7}], r1e:[{p:8},{p:9}], r1f:[{p:10},{p:11}],
+    r2a:[{m:'r1a'},{m:'r1b'}],
+    r2b:[{m:'r1c'},{m:'r1d'}],
+    r2c:[{m:'r1e'},{m:'r1f'}],
+    r3a:[{m:'r2a'},{m:'r2b'},{m:'r2c'}]
+  };
+
+  function blankWinners(){ var w = {}; MATCH_IDS.forEach(function(m){ w[m] = null; }); return w; }
+  function normalizeVotes(v){
+    var out = {};
+    Object.keys(v || {}).forEach(function(m){
+      if(MATCH_IDS.indexOf(m) < 0) return;
+      var src = v[m] || {}, bucket = {};
+      Object.keys(src).forEach(function(k){
+        var i = Number(k);
+        if(!(i >= 0 && i < 12)) return;
+        var rec = src[k];
+        var ch = (rec && typeof rec === 'object') ? rec.choice : rec;
+        if(ch !== 'a' && ch !== 'b' && ch !== 'c') return;
+        if('abc'.indexOf(ch) >= SIZE_OF[m]) return;
+        bucket[i] = { choice: ch, at: (rec && rec.at) ? Number(rec.at) : 0 };
+      });
+      out[m] = bucket;
+    });
+    return out;
+  }
+  function normalize(s){
+    var d = { players: NAMES_DEFAULT.slice(), winners: blankWinners(),
+              topic:'', pool:[], votes:{}, voteMatch:'auto', votingOpen:false, rev:1,
+              voteMins:60, voteEndsAt:0,
+              registrations: {}, finalShow: null,
+              present: { order: NAMES_DEFAULT.slice(), idx:0, active:false },
+              epoch: 0 };
+    if(!s || typeof s !== 'object') return d;
+    if(s.registrations && typeof s.registrations === 'object') d.registrations = s.registrations;
+    if(s.finalShow && typeof s.finalShow === 'object') d.finalShow = s.finalShow;
+    if(Array.isArray(s.players) && s.players.length === 12){
+      d.players = s.players.map(function(x){ return String(x == null ? '' : x); });
+    }
+    if(s.winners && typeof s.winners === 'object'){
+      MATCH_IDS.forEach(function(m){
+        var v = s.winners[m];
+        d.winners[m] = (v === 'a' || v === 'b' || v === 'c') && 'abc'.indexOf(v) < SIZE_OF[m] ? v : null;
+      });
+    }
+    if(typeof s.topic === 'string') d.topic = s.topic;
+    if(Array.isArray(s.pool)) d.pool = s.pool.map(function(x){ return String(x == null ? '' : x); });
+    d.votes = normalizeVotes(s.votes);
+    if(typeof s.voteMatch === 'string') d.voteMatch = s.voteMatch;
+    d.votingOpen = !!s.votingOpen;
+    d.voteMins = (Number(s.voteMins) > 0) ? Number(s.voteMins) : 60;
+    d.voteEndsAt = Number(s.voteEndsAt) || 0;
+    if(s.drum && typeof s.drum === 'object' && (s.drum.kind === 'topic' || s.drum.kind === 'players') &&
+       Number(s.drum.endsAt) > Date.now() - 5000){
+      d.drum = { kind:s.drum.kind, endsAt:Number(s.drum.endsAt),
+                 pool:Array.isArray(s.drum.pool) ? s.drum.pool.map(function(x){ return String(x); }).filter(function(x){ return x.trim() !== ''; }) : [] };
+    }
+    if(s.roomAnn && typeof s.roomAnn === 'object'){
+      d.roomAnn = { revealed: !!s.roomAnn.revealed, endsAt: Number(s.roomAnn.endsAt) || 0 };
+    }
+    if(s.present && typeof s.present === 'object' && Array.isArray(s.present.order)){
+      d.present = { order: s.present.order.map(function(x){ return String(x == null ? '' : x); }),
+                    idx: (Number(s.present.idx) > 0 ? (Number(s.present.idx)|0) : 0),
+                    active: !!s.present.active };
+    }
+    d.rev = Number(s.rev) || 1;
+    d.epoch = Number(s.epoch) || 0;
+    return d;
+  }
+  function readStore(){
+    try{ var raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; }catch(e){ return null; }
+  }
+  function readHash(){
+    try{
+      var h = location.hash ? decodeURIComponent(location.hash.slice(1)) : '';
+      return h ? JSON.parse(h) : null;
+    }catch(e){ return null; }
+  }
+
+  var state = normalize(readHash() || readStore());
+  var voter = null;
+  var choice = null;
+
+  /* ---------- 勝ち上がり ---------- */
+  function winnerOf(m){ return state.winners[m] || null; }
+  function winnerIdx(m){ var w = winnerOf(m); return w ? 'abc'.indexOf(w) : -1; }
+  function playerOf(m, i){
+    var ref = SRC[m] && SRC[m][i];
+    if(!ref) return null;
+    if(ref.p !== undefined) return ref.p;
+    if(ref.m){
+      var wIdx = winnerIdx(ref.m);
+      if(wIdx < 0) return null;
+      return playerOf(ref.m, wIdx);
+    }
+    return null;
+  }
+  function baseName(i){
+    var n = (state.players[i] == null ? '' : String(state.players[i])).trim();
+    return n === '' ? '（名前なし）' : n;
+  }
+  function playerName(i){
+    var ra = state.roomAnn || { revealed:false };
+    if(!ra.revealed) return '？？';
+    return baseName(i);
+  }
+  function matchReady(m){
+    for(var i = 0; i < SIZE_OF[m]; i++){ if(playerOf(m, i) === null) return false; }
+    return true;
+  }
+  function autoVoteMatch(){
+    for(var i = 0; i < MATCH_IDS.length; i++){
+      var m = MATCH_IDS[i];
+      if(matchReady(m) && !winnerOf(m)) return m;
+    }
+    for(var j = 0; j < MATCH_IDS.length; j++){
+      if(matchReady(MATCH_IDS[j])) return MATCH_IDS[j];
+    }
+    return '';
+  }
+  function activeVoteMatch(){
+    if(state.voteMatch && state.voteMatch !== 'auto' &&
+       MATCH_IDS.indexOf(state.voteMatch) >= 0 && matchReady(state.voteMatch)) return state.voteMatch;
+    return autoVoteMatch();
+  }
+  /* 表示用は票数を見ない：自分の票だけ覚えておく */
+  function myVote(m){
+    if(voter === null || !m) return null;
+    var b = (state.votes && state.votes[m]) || {};
+    var rec = b[voter];
+    return rec ? rec.choice : null;
+  }
+  function voteExpired(){
+    return !!(state.votingOpen && state.voteEndsAt && Date.now() > state.voteEndsAt);
+  }
+  function fmtClock(sec){
+    sec = Math.max(0, Math.ceil(sec));
+    var m = Math.floor(sec / 60), s = sec - m * 60;
+    return m + ':' + ('0' + s).slice(-2);
+  }
+
+  function esc(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  /* ---------- 投票パネル ---------- */
+  var flashTimer = null;
+  function flash(text, kind){
+    var el = document.getElementById('voteFlash');
+    el.className = 'vote-flash show ' + (kind || '');
+    el.textContent = text;
+    if(flashTimer) clearTimeout(flashTimer);
+    flashTimer = setTimeout(function(){
+      el.className = 'vote-flash';
+      el.textContent = '';
+    }, 3400);
+  }
+
+  /* 投票後に教室をロック（次の対戦に変わる、または票が消えたら解除） */
+  var lockMatch = null, lockI = null;
+
+  function renderVote(){
+    var m = activeVoteMatch();
+    var nameEl = document.getElementById('voteMatchName');
+    var flagEl = document.getElementById('voteFlag');
+    var remEl = document.getElementById('voteRem');
+    var vs = document.getElementById('voteVs');
+    var grid = document.getElementById('clsGrid');
+    var voterLabel = document.getElementById('voterLabel');
+    var expired = voteExpired();
+    var open = !!state.votingOpen && !!m && !expired;
+
+    if(lockI !== null){
+      var rec = lockMatch && state.votes[lockMatch] && state.votes[lockMatch][lockI];
+      if(!rec || lockMatch !== m){ lockI = null; lockMatch = null; }
+    }
+    var locked = (lockI !== null);
+
+    flagEl.textContent = (!state.votingOpen) ? '投票停止中'
+      : (!m ? '対戦カード待ち' : (expired ? '時間切れ' : '投票受付中'));
+    flagEl.className = 'vote-flag ' + (open ? 'open' : 'closed');
+    if(remEl){
+      remEl.textContent = (open && state.voteEndsAt) ? '残り ' + fmtClock((state.voteEndsAt - Date.now()) / 1000) : '';
+      remEl.style.color = (open && state.voteEndsAt && (state.voteEndsAt - Date.now() < 10000)) ? '#c0392b' : '';
+    }
+
+    var bucket = (m && state.votes[m]) ? state.votes[m] : {};
+    var ra = state.roomAnn || { revealed:false, endsAt:0 };
+    var regsL = state.registrations || {};
+    function clsHTML(i){
+      var nm = baseName(i);
+      var taken = ra.revealed && regsL[nm] && regsL[nm].token && regsL[nm].token !== myToken;
+      var cls = 'cls' + (voter === i ? ' sel' : '') + (bucket[i] ? ' voted' : '') + (taken ? ' taken' : '');
+      return '<button type="button" class="' + cls + '" data-i="' + i + '"' + (taken ? ' disabled' : '') + '>' +
+        esc(playerName(i)) + (taken ? '<span class="taken-tag">選択済み</span>' : '') + '</button>';
+    }
+    if(!ra.revealed){
+      grid.innerHTML = state.players.map(function(n, i){ return clsHTML(i); }).join('');
+      grid.className = 'cls-grid';
+      voter = null; choice = null;
+      if(voter === null && myRoom){ remapVoter(); }
+      voterLabel.textContent = voter === null ? '教室名発表前' : playerName(voter);
+    }else{
+      grid.innerHTML = state.players.map(function(n, i){ return clsHTML(i); }).join('');
+      grid.className = 'cls-grid' + (locked ? ' locked' : '');
+      voterLabel.textContent = voter === null ? '未選択'
+        : playerName(voter) + (locked ? '（投票済み・変更不可）' : '');
+    }
+
+    if(!m){
+      nameEl.textContent = '対戦カード待ち';
+      vs.innerHTML = '<div class="vote-closed-note">対戦カードが決まると投票できます。</div>';
+      return;
+    }
+    nameEl.textContent = LABEL[m] || m;
+
+    if(!state.votingOpen){
+      vs.innerHTML = '<div class="vote-closed-note">投票の受付はまだ始まっていません。開始までお待ちください。</div>';
+      return;
+    }
+    if(expired){
+      vs.innerHTML = '<div class="vote-closed-note">投票時間が終了しました。次の対戦の受付をお待ちください。</div>';
+      return;
+    }
+
+    var mine = myVote(m);
+    choice = mine;
+    var parts = [];
+    for(var i = 0; i < SIZE_OF[m]; i++){
+      var p = playerOf(m, i), letter = 'abc'[i];
+      var sel = (mine === letter) ? ' chosen' : '';
+      var tick = (mine === letter) ? '<span class="tick">投票済み ✓</span>' : '';
+      parts.push('<button type="button" class="vp' + sel + '" data-side="' + letter + '">' + tick +
+          '<span class="nm">' + esc(p === null ? '未定' : playerName(p)) + '</span>' +
+          '<span class="sub">この教室に投票</span>' +
+        '</button>');
+    }
+    vs.innerHTML = parts.join('');
+  }
+
+  /* ---------- ブラケット ---------- */
+  function sideHTML(m, i){
+    var p = playerOf(m, i);
+    var letter = 'abc'[i];
+    var w = winnerOf(m);
+    var cls = 'side';
+    if(p === null) cls += ' empty';
+    else if(w === letter) cls += ' win';
+    else if(w) cls += ' lose';
+    var crown = (w === letter) ? '<span class="crown">👑</span>' : '<span class="crown"></span>';
+    return '<div class="' + cls + '">' + crown +
+      '<span class="nm">' + esc(p === null ? '未定' : playerName(p)) + '</span></div>';
+  }
+
+  function matchHTML(m){
+    var size = SIZE_OF[m];
+    var cur = activeVoteMatch();
+    var rows = '';
+    for(var i = 0; i < size; i++) rows += sideHTML(m, i);
+    var badge = size === 3 ? '<span class="badge">3組対戦</span>' : '';
+    return '<div class="match' + (m === 'r3a' ? ' final' : '') +
+      (m === cur && state.votingOpen ? ' voting' : '') + '" data-m="' + m + '" data-size="' + size + '">' +
+      '<div class="mtag"><span>' + LABEL[m] + '</span>' + badge + '</div>' + rows + '</div>';
+  }
+
+  function champHTML(){
+    var w = winnerOf('r3a');
+    if(!w) return '<div class="champ empty" id="champ"><span class="lbl">CHAMPION</span><span class="nm">まだ決まっていません</span></div>';
+    var p = playerOf('r3a', 'abc'.indexOf(w));
+    return '<div class="champ" id="champ"><span class="lbl">CHAMPION</span><span class="nm">🏆 ' +
+      esc(p === null ? '' : playerName(p)) + '</span></div>';
+  }
+
+  var LAYOUT = {
+    r1a:{c:1,r:'1/3'}, r1b:{c:1,r:'3/5'}, r1c:{c:1,r:'5/7'},
+    r1d:{c:1,r:'7/9'}, r1e:{c:1,r:'9/11'}, r1f:{c:1,r:'11/13'},
+    r2a:{c:2,r:'2/4'}, r2b:{c:2,r:'6/8'}, r2c:{c:2,r:'10/12'},
+    r3a:{c:3,r:'5/9'}
+  };
+
+  function roundHead(){
+    var cols = [
+      { en:'ROUND 1', jp:'1回戦', n:'6組' },
+      { en:'ROUND 2', jp:'2回戦', n:'3組' },
+      { en:'FINAL',   jp:'3回戦（決勝）', n:'1組・3組対戦' }
+    ];
+    return '<div class="rlabels">' + cols.map(function(c){
+      return '<div class="round-label"><span class="en">' + c.en + '</span>' +
+             '<span class="jp">' + c.jp + '</span><span class="cnt">' + c.n + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  function renderBracket(){
+    var box = document.getElementById('bracket');
+    var cells = '';
+    MATCH_IDS.forEach(function(m){
+      var p = LAYOUT[m];
+      if(!p) return;
+      cells += '<div class="cell" style="grid-column:' + p.c + ';grid-row:' + p.r + '">' +
+                 matchHTML(m) + '</div>';
+    });
+    cells += '<div class="cell" style="grid-column:3;grid-row:9/13;align-items:flex-start">' + champHTML() + '</div>';
+    box.innerHTML = roundHead() + '<div class="brgrid">' + cells + '</div>';
+    drawLines();
+  }
+
+  function drawLines(){
+    var wrap = document.getElementById('brwrap');
+    var svg = document.getElementById('lines');
+    if(!wrap || !svg) return;
+    var wr = wrap.getBoundingClientRect();
+    if(!wr.width || !wr.height){ svg.innerHTML = ''; return; }
+    var sl = wrap.scrollLeft || 0, stp = wrap.scrollTop || 0;
+    svg.setAttribute('viewBox', '0 0 ' + wr.width + ' ' + wr.height);
+    var out = '';
+    function box(m){
+      var el = wrap.querySelector('.match[data-m="' + m + '"]');
+      if(!el) return null;
+      var r = el.getBoundingClientRect();
+      return { l:r.left - wr.left + sl, r:r.right - wr.left + sl,
+               cy:r.top - wr.top + stp + r.height / 2 };
+    }
+    MATCH_IDS.forEach(function(c){
+      var cb = box(c);
+      if(!cb) return;
+      SRC[c].forEach(function(ref){
+        if(!ref.m) return;
+        var pb = box(ref.m);
+        if(!pb) return;
+        var mx = pb.r + Math.max(16, (cb.l - pb.r) / 2);
+        var on = winnerOf(ref.m) ? ' class="on"' : '';
+        out += '<path' + on + ' d="M' + pb.r.toFixed(1) + ' ' + pb.cy.toFixed(1) +
+               ' H' + mx.toFixed(1) + ' V' + cb.cy.toFixed(1) + ' H' + cb.l.toFixed(1) + '"/>';
+      });
+    });
+    svg.innerHTML = out;
+  }
+
+  var shownTopic = null;
+  function renderTopic(){
+    if(drumActive && drumActive.kind === 'topic') return; /* ドラムロール中は固定しない */
+    var el = document.getElementById('topic');
+    var t = (state.topic || '').trim();
+    if(t !== ''){
+      if(shownTopic !== t){
+        el.classList.remove('empty');
+        el.textContent = t;
+        el.classList.remove('pop');
+        void el.offsetWidth;
+        el.classList.add('pop');
+      }
+    }else{
+      el.classList.add('empty');
+      el.textContent = 'お題はまだありません';
+    }
+    shownTopic = t;
+  }
+
+  function render(){ checkRegConflict(); syncFinal(); renderTopic(); if(!(drumActive && drumActive.kind === 'players')){ renderVote(); renderBracket(); } }
+
+  /* ---------- 前面告知（勝ち上がり） ---------- */
+  var annQueue = [], annPlaying = false, annHideTimer = null, seenWinners = null;
+  function seedSeenWinners(){
+    seenWinners = {};
+    MATCH_IDS.forEach(function(m){ seenWinners[m] = state.winners[m] || null; });
+  }
+  function detectWinners(){
+    if(seenWinners === null){ seedSeenWinners(); return; }
+    MATCH_IDS.forEach(function(m){
+      var w = state.winners[m];
+      if(w && !seenWinners[m]){
+        var p = playerOf(m, 'abc'.indexOf(w));
+        var isFinal = (m === 'r3a');
+        annQueue.push({
+          label: isFinal ? '🏆 優勝決定！（3回戦 A組）' : 'WINNER！ ' + (LABEL[m] || m) + ' 結果発表',
+          name: (isFinal ? '' : '') + (p === null ? '' : playerName(p)),
+          sub: isFinal ? '優勝おめでとうございます！' : '勝ち上がりました！'
+        });
+      }
+      seenWinners[m] = state.winners[m] || null;
+    });
+    pumpAnnounce();
+  }
+  var vidDoneRef = null;
+  function pumpAnnounce(){
+    if(annPlaying || !annQueue.length) return;
+    var it = annQueue[0];
+    if(it.label.indexOf('優勝') >= 0){
+      playFinalVideo();
+      return;
+    }
+    shiftAnnounce();
+  }
+  function shiftAnnounce(){
+    var it = annQueue.shift();
+    annPlaying = true;
+    var lab = document.getElementById('annLabel');
+    lab.textContent = it.label;
+    lab.className = 'announce-label' + (it.label.indexOf('優勝') >= 0 ? ' final' : '');
+    document.getElementById('annName').textContent = it.name;
+    document.getElementById('annSub').textContent = it.sub;
+    var card = document.getElementById('annCard');
+    card.style.animation = 'none';
+    void card.offsetWidth;
+    card.style.animation = '';
+    document.getElementById('announce').className = 'announce show';
+    clearTimeout(annHideTimer);
+    annHideTimer = setTimeout(hideAnnounce, 6000);
+  }
+  function playFinalVideo(){
+    annPlaying = true;
+    var wrap = document.getElementById('vidWrap');
+    var v = document.getElementById('vidFinal');
+    var done = function(){
+      wrap.className = 'vidwrap';
+      try{ v.pause(); }catch(e){}
+      v.removeEventListener('ended', done);
+      v.removeEventListener('error', done);
+      vidDoneRef = null;
+      shiftAnnounce();
+    };
+    v.addEventListener('ended', done);
+    v.addEventListener('error', done);
+    vidDoneRef = done;
+    wrap.className = 'vidwrap show';
+    try{ v.currentTime = 0; }catch(e){}
+    var pr = v.play();
+    if(pr && pr.catch) pr.catch(function(){ setTimeout(done, 300); });
+  }
+  document.getElementById('vidSkip').addEventListener('click', function(){
+    if(vidDoneRef) vidDoneRef();
+  });
+  document.getElementById('btnAnnClose').addEventListener('click', hideAnnounce);
+
+  /* ---------- 投票する ---------- */
+  function castVote(side){
+    var m = activeVoteMatch();
+    if(!m) return;
+    if(!state.votingOpen){
+      flash('投票の受付はまだ始まっていません。', 'warn');
+      return;
+    }
+    if(voteExpired()){
+      flash('投票時間が終了しました。', 'warn');
+      return;
+    }
+    if(voter === null){
+      flash('先に「あなたの教室」をえらんでください。', 'warn');
+      return;
+    }
+    var now = Date.now();
+    state.votes[m] = state.votes[m] || {};
+    var before = state.votes[m][voter] ? state.votes[m][voter].choice : null;
+    state.votes[m][voter] = { choice:side, at:now };
+
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+    try{
+      if(window.opener && !window.opener.closed){
+        window.opener.postMessage({ type:'tourney-vote', matchId:m, voter:voter, choice:side, at:now }, '*');
+      }
+    }catch(e){}
+    bcMsg({ type:'tourney-vote', matchId:m, voter:voter, choice:side, at:now });
+    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+    cloudPush();
+
+    choice = side;
+    lockMatch = m; lockI = voter;
+    if(before === side){
+      flash(playerName(voter) + ' はこの教室に投票済みです。', 'warn');
+    }else if(before){
+      flash(playerName(voter) + ' の票を入れ替えました。', 'ok');
+    }else{
+      flash(playerName(voter) + ' として投票しました。教室は次の対戦まで選べません。', 'ok');
+    }
+    render();
+  }
+
+  document.getElementById('clsGrid').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('.cls') : null;
+    if(!b) return;
+    var raC = state.roomAnn || { revealed:false };
+    if(raC.revealed){
+      var regsC = state.registrations || (state.registrations = {});
+      var nmC = baseName(Number(b.dataset.i));
+      if(regsC[nmC] && regsC[nmC].token && regsC[nmC].token !== myToken){
+        flash('「' + nmC + '」は他の端末が既に選択しています。別の教室を選んでください。', 'warn');
+        return;
+      }
+      if(!regsC[nmC] || !regsC[nmC].token){
+        regsC[nmC] = { token: myToken, at: Date.now() };
+        try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e2){}
+        cloudPush();
+        bcMsg({ type:'tourney-reg', room:nmC, token:myToken });
+      }
+    }
+    if(drumActive){ flash('ドラムロール中です。少々お待ちください。', 'warn'); return; }
+    if(lockI !== null){
+      flash('投票済みのため教室は変更できません。次の対戦の開始をお待ちください。', 'warn');
+      return;
+    }
+    voter = Number(b.dataset.i);
+    rememberRoom();
+    var m = activeVoteMatch();
+    var mine = myVote(m);
+    choice = mine || null;
+    renderVote();
+    if(!state.votingOpen){
+      flash('教室をえらびました。投票の開始をお待ちください。', 'warn');
+    }else if(mine){
+      flash(playerName(voter) + ' は「' + playerName(playerOf(m, 'abc'.indexOf(mine))) + '」に投票済みです（押すと入れ替え）。', 'warn');
+    }else{
+      flash(playerName(voter) + ' として投票できます。', 'ok');
+    }
+  });
+
+  document.getElementById('voteVs').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('.vp') : null;
+    if(!b) return;
+    castVote(b.dataset.side);
+  });
+
+  /* ---------- 決勝：動画自動再生 → 1〜3位＋得票数を自動表示 ---------- */
+  var finalState = { key: null, active: false };
+  function syncFinal(){
+    var ov = document.getElementById('finalOv');
+    if(!ov) return;
+    var fs = state.finalShow;
+    if(!fs){
+      if(finalState.active){
+        finalState.active = false;
+        ov.classList.remove('show');
+        var v0 = document.getElementById('finalVid');
+        if(v0){ try{ v0.pause(); }catch(e){} }
+      }
+      return;
+    }
+    var key = String(fs.at || 0) + ':' + String(fs.winner || '');
+    if(finalState.active && finalState.key === key) return;
+    finalState = { key: key, active: true };
+    startFinalShow(fs);
+  }
+  function startFinalShow(fs){
+    var ov = document.getElementById('finalOv');
+    var vid = document.getElementById('finalVid');
+    var res = document.getElementById('finalRes');
+    var skip = document.getElementById('finalSkip');
+    var unm = document.getElementById('finalUnmute');
+    if(!ov || !vid || !res) return;
+    res.style.display = 'none'; res.innerHTML = '';
+    vid.style.display = ''; skip.style.display = ''; unm.style.display = 'none';
+    ov.classList.add('show');
+    vid.src = fs.video || 'final-video.mp4';
+    vid.onended = function(){ showFinalResults(fs); };
+    vid.onerror = function(){ showFinalResults(fs); };
+    skip.onclick = function(){ showFinalResults(fs); };
+    vid.onclick = function(){
+      vid.muted = false;
+      unm.style.display = 'none';
+      var pr = vid.play(); if(pr && pr.catch) pr.catch(function(){});
+    };
+    vid.muted = false;
+    var pr = vid.play();
+    if(pr && pr.catch) pr.catch(function(){
+      vid.muted = true;
+      unm.style.display = '';
+      var pr2 = vid.play();
+      if(pr2 && pr2.catch) pr2.catch(function(){});
+    });
+  }
+  function showFinalResults(fs){
+    var ov = document.getElementById('finalOv');
+    var vid = document.getElementById('finalVid');
+    var res = document.getElementById('finalRes');
+    var skip = document.getElementById('finalSkip');
+    var unm = document.getElementById('finalUnmute');
+    if(!ov || !res) return;
+    try{ vid.pause(); }catch(e){}
+    vid.style.display = 'none'; skip.style.display = 'none'; unm.style.display = 'none';
+    var ranks = (fs && fs.ranks) || [];
+    var medals = ['🥇 1位', '🥈 2位', '🥉 3位'];
+    var rows = ranks.map(function(r, i){
+      return '<div class="fr-row' + (r.win ? ' win' : '') + '"><span class="fr-rank">' + (medals[i] || ((i + 1) + '位')) +
+        '</span><span class="fr-name">' + esc(r.name || '？') + '</span>' +
+        '<span class="fr-votes">' + (Number(r.votes) || 0) + '票</span></div>';
+    });
+    var champ = '';
+    for(var i = 0; i < ranks.length; i++){ if(ranks[i].win) champ = ranks[i].name; }
+    res.innerHTML = '<div class="fr-title">結果発表</div>' + rows.join('') +
+      (champ ? '<div class="fr-champ">🏆 優勝：' + esc(champ) + '</div>' : '') +
+      '<button type="button" class="fr-close" id="finalClose">閉じる</button>';
+    res.style.display = '';
+    var btn = document.getElementById('finalClose');
+    if(btn) btn.onclick = function(){
+      ov.classList.remove('show');
+      var ann = document.getElementById('announce');
+      if(ann) ann.classList.remove('show');
+    };
+  }
+
+  /* ---------- 管理用からの更新 ---------- */
+  function mergeVotes(localV, incomingV){
+    var out = {};
+    Object.keys(incomingV || {}).forEach(function(m){
+      out[m] = {};
+      Object.keys(incomingV[m]).forEach(function(i){ out[m][i] = incomingV[m][i]; });
+    });
+    Object.keys(localV || {}).forEach(function(m){
+      out[m] = out[m] || {};
+      Object.keys(localV[m]).forEach(function(i){
+        var mine = localV[m][i], theirs = out[m][i];
+        if(!theirs || (Number(mine.at) || 0) > (Number(theirs.at) || 0)) out[m][i] = mine;
+      });
+    });
+    return out;
+  }
+
+  /* ---------- ドラムロール（表示用ページ上で回す） ---------- */
+  /* ==== この端末の教室選択（端末ごとに記憶・再抽選でも同じ教室に追従） ==== */
+  var TOKEN_KEY = 'tourney_dev_token';
+  var myToken = (function(){
+    var t = null;
+    try{ t = localStorage.getItem(TOKEN_KEY); }catch(e){}
+    if(!t){
+      t = 'dev-' + Math.random().toString(36).slice(2) + '-' + Date.now().toString(36);
+      try{ localStorage.setItem(TOKEN_KEY, t); }catch(e){}
+    }
+    return t;
+  })();
+  function checkRegConflict(){
+    var regs = state.registrations || {};
+    if(myRoom && regs[myRoom] && regs[myRoom].token && regs[myRoom].token !== myToken){
+      flash('「' + myRoom + '」は他の端末が選択したため、この端末の選択を解除しました。', 'warn');
+      myRoom = null; voter = null; choice = null;
+      try{ localStorage.removeItem(ROOM_KEY); }catch(e){}
+    }
+  }
+  var ROOM_KEY = 'tourney_my_room';
+  var myRoom = null;
+  try{ myRoom = localStorage.getItem(ROOM_KEY) || null; }catch(e){}
+  function roomIndexByName(name){
+    for(var i = 0; i < state.players.length; i++){
+      if(baseName(i) === name) return i;
+    }
+    return -1;
+  }
+  function rememberRoom(){
+    if(voter !== null){
+      myRoom = baseName(voter);
+      try{ localStorage.setItem(ROOM_KEY, myRoom); }catch(e){}
+    }
+  }
+  var lastRevealed = null;
+  function syncRevealReset(){
+    var revNow = !!(state.roomAnn && state.roomAnn.revealed);
+    if(lastRevealed !== null && lastRevealed && !revNow){
+      voter = null; choice = null; lockI = null; lockMatch = null; myRoom = null;
+      try{ localStorage.removeItem(ROOM_KEY); }catch(e){}
+    }
+    lastRevealed = revNow;
+  }
+  function remapVoter(){
+    if(!myRoom || lockI !== null) return;
+    var idx = roomIndexByName(myRoom);
+    if(idx >= 0){
+      if(voter !== idx){
+        voter = idx;
+        var mm = activeVoteMatch();
+        choice = myVote(mm) || null;
+      }
+    }else{
+      voter = null; choice = null;
+    }
+  }
+
+  var drumActive = null; /* {kind, endsAt, startedAt, token} */
+  function shuffleLocal(a){
+    for(var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function syncDrum(){
+    syncRevealReset();
+    remapVoter();
+    var d = state.drum;
+    if(drumActive){
+      if(!d || d.endsAt !== drumActive.endsAt || d.kind !== drumActive.kind){
+        drumActive = null;
+      }
+    }
+    if(!d || drumActive) return;
+    var pool = (Array.isArray(d.pool) && d.pool.length) ? d.pool : NAMES_DEFAULT.slice();
+    if(pool.length < 2) return;
+    drumActive = { kind:d.kind, endsAt:Number(d.endsAt), startedAt:Date.now(), token:Math.random() };
+    var tok = drumActive.token;
+    var total = Math.max(600, Number(d.endsAt) - drumActive.startedAt);
+    (function step(){
+      if(!drumActive || drumActive.token !== tok) return;
+      var left = Number(drumActive.endsAt) - Date.now();
+      if(left <= 0){
+        drumActive = null;
+        render(); /* 確定後の本結果を表示 */
+        return;
+      }
+      var k = 1 - left / total;
+      var pick = pool[Math.floor(Math.random() * pool.length)];
+      if(drumActive.kind === 'players'){
+        var slots = document.querySelectorAll('#bracket .side .nm, #clsGrid .cls, #voteVs .vp .nm');
+        for(var si = 0; si < slots.length; si++) slots[si].textContent = pick;
+      }else{
+        var el = document.getElementById('topic');
+        if(el){
+          el.classList.remove('empty');
+          el.textContent = pick;
+          shownTopic = '__drum__';
+        }
+      }
+      setTimeout(step, 55 + k * k * 300);
+    })();
+  }
+
+  window.addEventListener('message', function(e){
+    var d = e.data;
+    if(d && d.type === 'tourney-reg'){
+      var regsM = state.registrations || (state.registrations = {});
+      if(!regsM[d.room] || !regsM[d.room].token){
+        regsM[d.room] = { token:d.token, at:Date.now() };
+        try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e2){}
+      }
+      checkRegConflict();
+      return;
+    }
+    if(!d || d.type !== 'tourney-state' || !d.state) return;
+    var prev = activeVoteMatch();
+    var wasOpen = state.votingOpen;
+    var wasExp = voteExpired();
+    var incoming = normalize(d.state);
+    var iE = Number(incoming.epoch) || 0, lEm = Number(state.epoch) || 0;
+    if(iE > lEm){ state = incoming; syncDrum(); render(); detectWinners(); return; }
+    if(iE < lEm) return;
+    incoming.votes = mergeVotes(state.votes, incoming.votes);
+    if((Number(incoming.rev) || 0) < (Number(state.rev) || 0)) incoming.rev = state.rev;
+    state = incoming;
+    var next = activeVoteMatch();
+    var isExp = voteExpired();
+    if(!wasOpen && state.votingOpen && !isExp){
+      flash('投票が始まりました。教室をえらんで投票してください。', 'ok');
+    }else if((wasOpen && !state.votingOpen) || (wasOpen && isExp)){
+      flash('投票は終了しました。', 'warn');
+    }else if(prev !== next){
+      choice = null;
+      if(next && state.votingOpen && !isExp) flash('投票する対戦が「' + (LABEL[next] || next) + '」に変わりました。', 'warn');
+    }
+    syncDrum();
+    render();
+    detectWinners();
+  });
+
+  var lastSig = '';
+  var lastExp = false;
+  function pollStore(){
+    var s = readStore();
+    if(!s) return;
+    var n = normalize(s);
+    var rE3 = Number(n.epoch) || 0, lE3 = Number(state.epoch) || 0;
+    if(rE3 < lE3) return;
+    var sig = [n.rev, n.epoch, n.votingOpen ? 1 : 0, n.voteMatch, n.topic, n.voteEndsAt || 0,
+               n.drum ? (n.drum.kind + ':' + n.drum.endsAt) : 'nodrum',
+               n.roomAnn ? (n.roomAnn.revealed ? 1 : 0) + ':' + (n.roomAnn.endsAt || 0) : 'none',
+               JSON.stringify(n.winners), JSON.stringify(n.players), JSON.stringify(n.votes),
+               JSON.stringify(n.finalShow), JSON.stringify(n.registrations || {})].join('|');
+    if(sig === lastSig) return;
+    lastSig = sig;
+    var prevOpen = state.votingOpen;
+    state = n;
+    syncDrum();
+    if(!prevOpen && state.votingOpen && !voteExpired()){
+      flash('投票が始まりました。教室をえらんで投票してください。', 'ok');
+    }else if(prevOpen && (!state.votingOpen || voteExpired())){
+      flash('投票は終了しました。', 'warn');
+    }
+    render();
+    detectWinners();
+  }
+  window.addEventListener('storage', function(e){ if(e.key === KEY) pollStore(); });
+  setInterval(pollStore, 1000);
+
+  /* カウントダウンと時間切れの見た目切替 */
+  setInterval(function(){
+    var rt = document.getElementById('roomTimer');
+    var ra = state.roomAnn || { revealed:false, endsAt:0 };
+    if(rt){
+      if(ra.revealed && ra.endsAt && ra.endsAt > Date.now()){
+        var rl = (ra.endsAt - Date.now()) / 1000;
+        rt.textContent = '発表タイマー　残り ' + fmtClock(rl);
+        rt.className = 'room-timer show' + (rl < 10 ? ' urgent' : '');
+      }else{
+        rt.textContent = '';
+        rt.className = 'room-timer';
+      }
+    }
+    var el = document.getElementById('voteRem');
+    if(state.votingOpen && state.voteEndsAt && !voteExpired()){
+      if(el){
+        el.textContent = '残り ' + fmtClock((state.voteEndsAt - Date.now()) / 1000);
+        el.style.color = (state.voteEndsAt - Date.now() < 10000) ? '#c0392b' : '';
+      }
+    }
+    var exp = voteExpired();
+    if(exp !== lastExp){
+      lastExp = exp;
+      if(state.votingOpen && exp){ flash('投票時間が終了しました。', 'warn'); }
+      render();
+    }
+  }, 300);
+  lastExp = voteExpired();
+
+  try{ if(window.opener && !window.opener.closed) window.opener.postMessage({ type:'tourney-hello' }, '*'); }catch(e){}
+
+  seedSeenWinners();
+  syncDrum();
+  render();
+  window.addEventListener('resize', drawLines);
+  window.addEventListener('load', drawLines);
+  setTimeout(drawLines, 100);
+  setTimeout(drawLines, 420);
+  if(window.ResizeObserver){
+    try{ new ResizeObserver(function(){ drawLines(); }).observe(document.getElementById('brwrap')); }catch(e){}
+  }
+})();
+</script>
+</body>
+</html>

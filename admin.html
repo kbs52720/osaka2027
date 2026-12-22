@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大阪ブロック年末会議　対応トーナメント｜管理用</title>
+<style>
+
+  *,*::before,*::after{box-sizing:border-box}
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --ink:#14161a; --ink2:#3d434e; --muted:#79818f; --dim:#a3aab6;
+    --line:#e8eaef; --line2:#d9dee6;
+    --accent:#2b57d6; --accent-soft:#eef2ff; --accent-line:#c8d4f7; --accent-ink:#1b3fa8;
+    --ok:#1f9d63; --warn:#a8620a;
+  }
+  html,body{margin:0}
+  body{
+    background:var(--bg);color:var(--ink);
+    font-family:"Inter","Helvetica Neue",Arial,"Hiragino Sans","Yu Gothic UI","Noto Sans JP","Meiryo",sans-serif;
+    -webkit-font-smoothing:antialiased;font-feature-settings:"palt" 1;
+    padding:20px 24px 40px;
+  }
+  .app{max-width:1880px;margin:0 auto}
+
+  .top{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:14px;flex-wrap:wrap}
+  .brand{display:flex;align-items:center;gap:10px}
+  .mark{width:9px;height:9px;background:var(--accent);transform:rotate(45deg);border-radius:1px}
+  .bt{font-size:15px;font-weight:800;letter-spacing:.14em}
+  .tagline{font-size:11px;font-weight:800;color:var(--muted);border:1px solid var(--line2);border-radius:999px;padding:4px 10px;background:#fff}
+  .hacts{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+  .lamp{display:flex;align-items:center;gap:7px;font-size:11px;font-weight:800;color:var(--muted);
+    background:#fff;border:1px solid var(--line);border-radius:999px;padding:5px 11px}
+  .lamp i{width:7px;height:7px;border-radius:50%;background:#cfd5de;display:block}
+  .lamp.on i{background:var(--ok);box-shadow:0 0 0 3px rgba(31,157,99,.14)}
+
+  .layout{display:grid;grid-template-columns:400px minmax(0,1fr);gap:16px;align-items:start}
+  @media(max-width:1180px){.layout{grid-template-columns:1fr}}
+  .side{display:flex;flex-direction:column;gap:14px;min-width:0}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 17px 17px;
+    box-shadow:0 1px 2px rgba(16,24,40,.04),0 12px 28px -20px rgba(16,24,40,.22)}
+  .card-head{display:flex;align-items:center;gap:9px;margin-bottom:13px}
+  .no{width:19px;height:19px;border-radius:6px;background:#f1f3f7;color:var(--ink2);font-size:10.5px;font-weight:900;
+    display:grid;place-items:center;flex:none}
+  .card-head h2{margin:0;font-size:13.5px;font-weight:800;letter-spacing:.02em}
+  .card-head .meta{margin-left:auto;font-size:10.5px;font-weight:800;color:var(--dim);letter-spacing:.03em}
+
+  .btn{border:1px solid var(--line2);background:#fff;border-radius:9px;padding:9px 13px;font:inherit;
+    font-size:12.5px;font-weight:800;color:var(--ink);cursor:pointer;transition:.14s;white-space:nowrap}
+  .btn:hover{border-color:#bcc4d0;background:#fafbfc}
+  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.primary:hover{background:#2449bb;border-color:#2449bb}
+  .btn.stop{background:#14161a;border-color:#14161a;color:#fff}
+  .btn.ghost{background:#fbfbfc}
+  .btn.big{width:100%;padding:13px 14px;font-size:14px;letter-spacing:.02em}
+  .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .row .btn{flex:1 1 0}
+
+  .plist{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  .plist span{font-size:11.5px;font-weight:700;color:var(--ink2);background:#fafbfc;border:1px solid var(--line);
+    border-radius:7px;padding:7px 4px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    transition:opacity .08s}
+  .plist span b{color:var(--dim);font-size:9.5px;font-weight:800;margin-right:3px}
+  .plist.drum span{opacity:.92;background:var(--accent-soft);border-color:var(--accent-line)}
+
+  .state{margin-left:auto;font-size:10px;font-weight:900;letter-spacing:.1em;border-radius:999px;padding:4px 9px;border:1px solid}
+  .state.off{color:var(--muted);border-color:var(--line2);background:#fbfbfc}
+  .state.on{color:#137a4c;border-color:#c6e9d8;background:#eefaf4}
+
+  .field{margin-top:11px}
+  .field label{display:block;font-size:10.5px;font-weight:800;color:var(--muted);letter-spacing:.04em;margin-bottom:5px}
+  select,textarea,input[type=number]{width:100%;font:inherit;font-size:12px;font-weight:700;color:var(--ink);
+    background:#fff;border:1px solid var(--line2);border-radius:8px;padding:8px 9px;outline:none}
+  select:focus,textarea:focus,input[type=number]:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(43,87,214,.1)}
+  textarea{resize:vertical;line-height:1.6;font-weight:600}
+  input[type=number]{font-size:13px;font-weight:800}
+  .vote-timer{font-size:12.5px;font-weight:900;color:var(--accent-ink);margin-top:9px;
+    font-variant-numeric:tabular-nums;min-height:16px}
+  .vote-timer.urgent{color:#c0392b}
+
+  .bar-head{display:flex;justify-content:space-between;font-size:10.5px;font-weight:800;color:var(--muted);
+    margin:12px 0 8px;letter-spacing:.03em}
+  .bar-row{display:grid;grid-template-columns:1fr auto;gap:3px 8px;align-items:center;margin-bottom:9px}
+  .bar-row .bn{font-size:12.5px;font-weight:800;color:var(--ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar-row .bv{font-size:11.5px;font-weight:900;color:var(--accent-ink);font-variant-numeric:tabular-nums}
+  .bar-row .bar{grid-column:1/-1;height:9px;background:#eef1f5;border-radius:999px;overflow:hidden}
+  .bar-row .bar span{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .3s}
+  .vote-meta{font-size:10.5px;font-weight:800;color:var(--dim);margin-top:2px}
+  .chips{margin-top:9px;display:flex;flex-wrap:wrap;gap:5px}
+  .chips .chip{font-size:10px;font-weight:700;color:var(--ink2);background:#fafbfc;border:1px solid var(--line);
+    border-radius:999px;padding:4px 8px}
+  .chips .chip b{font-weight:900;color:var(--ink)}
+  .hint{font-size:10.5px;line-height:1.65;color:var(--dim);font-weight:700;margin:10px 0 0}
+
+  .topic-now{font-size:12.5px;font-weight:800;line-height:1.6;color:var(--ink);background:#fafbfc;
+    border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:9px;padding:10px 11px;min-height:44px;
+    display:flex;align-items:center;word-break:break-word;transition:opacity .08s}
+  .topic-now.empty{color:var(--dim);font-weight:700}
+  .topic-now.drum{color:var(--accent-ink);background:var(--accent-soft);border-color:var(--accent-line)}
+
+  .notice{font-size:11px;font-weight:800;line-height:1.55;border-radius:8px;padding:8px 10px;margin-top:10px;display:none;
+    background:#eef2ff;border:1px solid var(--accent-line);color:var(--accent-ink)}
+  .notice.show{display:block}
+
+  .bracket-card{padding:16px 18px 18px}
+  .brwrap{position:relative;overflow-x:auto;overflow-y:hidden;padding:16px 20px 18px}
+  .lines{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none;z-index:0}
+  .lines path{fill:none;stroke:#c3ccda;stroke-width:1.8;stroke-linejoin:round;stroke-linecap:round}
+  .lines path.on{stroke:#2b57d6;stroke-opacity:.55;stroke-width:2.1}
+  .bracket{position:relative;z-index:1;display:block;min-width:0;height:auto}
+  .bracket .rlabels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:46px;min-width:840px;margin-bottom:4px}
+  .bracket .rlabels .round-label{display:flex;align-items:baseline;gap:8px;padding:0 2px 8px;border-bottom:1px solid var(--line)}
+  .bracket .rlabels .round-label .en{font-size:9px;font-weight:900;letter-spacing:.2em;color:var(--accent)}
+  .bracket .rlabels .round-label .jp{font-size:11px;font-weight:800;color:var(--ink2)}
+  .bracket .rlabels .round-label .cnt{font-size:9.5px;font-weight:700;color:var(--dim);margin-left:auto}
+  .bracket .brgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+    grid-template-rows:repeat(12,minmax(0,1fr));column-gap:46px;row-gap:0;height:760px;min-width:840px;position:relative}
+  .bracket .cell{display:flex;align-items:center;min-width:0}
+  .bracket .cell .match{width:100%;flex:none}
+  .bracket .cell .champ{width:100%;margin-top:6px}
+
+  .match{background:#fcfcfd;border:1px solid var(--line);border-radius:10px;padding:5px;
+    display:flex;flex-direction:column;gap:4px;transition:box-shadow .2s,border-color .2s}
+  .match.final{border-color:#14161a;background:#fff;box-shadow:0 0 0 3px rgba(20,22,26,.04)}
+  .match.voting{border-color:var(--accent);box-shadow:0 0 0 3px rgba(43,87,214,.12)}
+  .mtag{display:flex;align-items:center;gap:6px;padding:2px 4px 3px;font-size:9.5px;font-weight:900;color:var(--dim);letter-spacing:.03em}
+  .mtag .badge{margin-left:auto;font-size:8.5px;font-weight:900;color:var(--accent-ink);background:var(--accent-soft);
+    border:1px solid var(--accent-line);border-radius:999px;padding:2px 6px;letter-spacing:0}
+
+  .slot{display:flex;align-items:center;gap:6px;width:100%;border:1px solid #f0f2f5;border-left:3px solid #e6e9ee;
+    background:#fff;border-radius:7px;padding:7px 8px;font:inherit;font-size:12.5px;font-weight:700;color:var(--ink2);
+    cursor:pointer;text-align:left;transition:.13s;min-height:32px}
+  .slot:hover:not(:disabled){border-color:#c2c9d4;background:#fafbfc}
+  .slot:disabled{cursor:default;opacity:.75}
+  .match[data-size="3"] .slot{font-size:12px;padding:6px 8px;min-height:30px}
+  .slot .cr{width:13px;flex:none;font-size:11px;text-align:center;line-height:1}
+  .slot .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}
+  .slot .vnum{flex:none;font-size:10px;font-weight:900;color:var(--accent-ink);background:var(--accent-soft);
+    border-radius:999px;padding:2px 6px;font-variant-numeric:tabular-nums}
+  .slot.win{background:var(--accent-soft);border-color:var(--accent-line);border-left-color:var(--accent)}
+  .slot.win .nm{color:var(--accent-ink);font-weight:900}
+  .slot.lose .nm{color:var(--dim);text-decoration:line-through;text-decoration-thickness:1.5px;text-decoration-color:#cdd3dc}
+  .slot.empty{background:#fafbfc;border-left-color:#eef0f4}
+  .slot.empty .nm{color:var(--dim);font-weight:700;letter-spacing:.05em}
+
+  .champ{border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:#fbfbfc;
+    display:flex;flex-direction:column;gap:3px}
+  .champ .lbl{font-size:8.5px;font-weight:900;letter-spacing:.24em;color:var(--dim)}
+  .champ .nm{font-size:14px;font-weight:900;color:var(--ink)}
+  .champ.empty .nm{font-size:11.5px;font-weight:700;color:var(--dim)}
+
+  /* ==== 投票進捗 ==== */
+  .vote-prog{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin-top:10px}
+  .vote-prog span{font-size:10.5px;font-weight:800;text-align:center;border:1px solid var(--line);border-radius:7px;padding:7px 2px;color:var(--dim);background:#fafbfc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .vote-prog span.v{background:#eefaf4;border-color:#c6e9d8;color:#137a4c}
+
+  /* ==== 管理用パスワードゲート ==== */
+  #gate{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;background:rgba(15,17,22,.62)}
+  .gate-card{background:#fff;border-radius:18px;padding:34px 40px 30px;text-align:center;box-shadow:0 18px 50px rgba(10,15,30,.35);width:min(92vw,360px)}
+  .gate-t{font-size:13px;font-weight:900;letter-spacing:.12em;color:#14161a;margin-bottom:4px}
+  .gate-s{font-size:11px;font-weight:700;color:#79818f;margin-bottom:16px}
+  .gate-card input{width:100%;font:inherit;font-size:15px;font-weight:800;text-align:center;letter-spacing:.2em;
+    border:1px solid #d9dee6;border-radius:10px;padding:11px 10px;outline:none;margin-bottom:10px}
+  .gate-card input:focus{border-color:#2b57d6;box-shadow:0 0 0 3px rgba(43,87,214,.12)}
+  .gate-btn{width:100%;font:inherit;font-size:13px;font-weight:800;border:1px solid #2b57d6;background:#2b57d6;color:#fff;border-radius:10px;padding:11px 10px;cursor:pointer}
+  .gate-btn:hover{background:#2449bb}
+  #gateMsg{font-size:11px;font-weight:800;color:#c0392b;min-height:16px;margin-top:8px}
+
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand">
+      <span class="mark"></span><span class="bt">大阪ブロック年末会議　対応トーナメント</span>
+      <span class="tagline">管理用</span>
+    </div>
+    <div class="hacts">
+      <span id="cloudStatus" style="font:800 12px/1.4 Inter,'Yu Gothic UI',sans-serif;padding:6px 12px;border-radius:999px;border:1px solid #d9dee6;background:#fff;color:#79818f;white-space:nowrap">同期: 確認中…</span>
+      <span id="hdrClock" style="font:900 24px/1 Inter,'Yu Gothic UI',sans-serif;color:#14161a;letter-spacing:.02em;white-space:nowrap"></span>
+      <button class="btn" id="btnOpen">表示用を新しいタブでひらく</button>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside class="side">
+
+      <section class="card">
+        <div class="card-head"><span class="no">1</span><h2>参加者</h2><span class="meta" id="playerCount">12名</span></div>
+        <div class="plist" id="players"></div>
+        <div class="row">
+          <button class="btn" id="btnDraw">組み分けを再抽選（ドラムロール）</button>
+          <button class="btn ghost" id="btnResetWin">勝敗をリセット</button>
+          <button class="btn stop" id="btnResetAll">すべて初期化（リセット）</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><span class="no">2</span><h2>お題</h2><span class="meta" id="poolCount">4件</span></div>
+        <div class="topic-now empty" id="topicNow">まだ表示していません</div>
+        <div class="row">
+          <button class="btn" id="btnRandom">ランダムで表示（ドラムロール）</button>
+          <button class="btn ghost" id="btnClearTopic">表示を消す</button>
+        </div>
+        <div class="field">
+          <label>お題リスト（1行に1つ）</label>
+          <textarea id="pool" rows="5"></textarea>
+        </div>
+        <div class="row"><button class="btn ghost" id="btnSavePool">リストを保存</button></div>
+        <div class="field" style="display:flex;gap:6px;margin-top:10px">
+          <input type="text" id="addTopicInput" placeholder="お題を入力して追加（Enterでも追加）" style="flex:1">
+          <button class="btn primary" id="btnAddTopic" style="flex:none">追加</button>
+        </div>
+        <p class="hint">追加したお題は自動で保存され、次回も使えます。リスト全体の書き出し／読み込みもできます。</p>
+        <div class="row">
+          <button class="btn ghost" id="btnExport">データを書き出す（JSON）</button>
+          <button class="btn ghost" id="btnExportResult">結果を出力（CSV）</button>
+          <button class="btn ghost" id="btnImportFile">データを読み込む</button>
+          <input type="file" id="importFile" accept="application/json,.json" style="display:none">
+        </div>
+        <div class="row" style="margin-top:12px;padding-top:12px;border-top:1px dashed var(--line)">
+          <button class="btn primary" id="btnAnnStart">各教室発表スタート（1分）</button>
+          <button class="btn stop" id="btnAnnStop">停止</button>
+        </div>
+        <div class="vote-timer" id="annTimer"></div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><span class="no">3</span><h2>投票</h2><span class="state off" id="voteState">停止中</span></div>
+        <button class="btn primary big" id="btnVoteToggle">投票を開始する</button>
+        <div class="field">
+          <label>投票時間（分）※時間になると自動で締め切ります</label>
+          <input type="number" id="voteMins" min="0.5" max="60" step="0.5" value="1">
+        </div>
+        <div class="vote-timer" id="voteTimer"></div>
+        <div class="field">
+          <label>決勝動画のURL（GitHubにアップしたMP4）</label>
+          <input type="text" id="finalVideoUrl" placeholder="final-video.mp4 または動画の完全なURL">
+        </div>
+        <div class="field">
+          <label>投票する対戦</label>
+          <select id="voteMatchSel"></select>
+        </div>
+        <div id="voteBars"></div>
+        <div class="vote-prog" id="voteProg"></div>
+        <div class="vote-meta" id="voteMeta"></div>
+        <div class="chips" id="voteChips"></div>
+        <div class="row">
+          <button class="btn" id="btnApplyTop">得票1位を勝ち上がりに</button>
+          <button class="btn ghost" id="btnVoteReset">票をリセット</button>
+        </div>
+        <div class="notice" id="notice"></div>
+        <p class="hint">投票は表示用の画面から行います。表示用では票数・割合は出ません。勝ち上がりを決めると、表示用の前面にお知らせが出ます。</p>
+      </section>
+
+    </aside>
+
+    <main class="main">
+      <section class="card bracket-card">
+        <div class="card-head"><span class="no">4</span><h2>トーナメント</h2><span class="meta">枠を押すと勝ち上がりを変更できます</span></div>
+        <div class="brwrap" id="brwrap">
+          <svg class="lines" id="lines"></svg>
+          <div class="bracket" id="bracket"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+</div>
+<script>
+(function(){
+  'use strict';
+
+  /* ==== 同期レイヤー：同じブラウザ内は即時、別端末はFirebase経由で連動 ==== */
+  var BC = ('BroadcastChannel' in window) ? new BroadcastChannel('tourney-sync') : null;
+  function bcMsg(m){ try{ if(BC) BC.postMessage(m); }catch(e){} }
+  if(BC) BC.onmessage = function(e){
+    try{ window.dispatchEvent(new MessageEvent('message', { data: e.data })); }catch(err){}
+  };
+
+  /* ▼▼ Firebaseの設定（Realtime Database） ▼▼ */
+  var FB_CFG = {
+    apiKey: "AIzaSyADFpRpjK5UA-hJr59_Jck9M2mw82A6GYI",
+    authDomain: "tournament-9ba9b.firebaseapp.com",
+    databaseURL: "https://tournament-9ba9b-default-rtdb.firebaseio.com",
+    projectId: "tournament-9ba9b"
+  };
+  var CLOUD = { mode:'off', ref:null, busy:false, ready:false, pending:false };
+  function setCloudStatus(txt, kind){
+    try{
+      var b = document.getElementById('cloudStatus');
+      if(!b) return;
+      b.textContent = '同期: ' + txt;
+      b.style.borderColor = kind === 'ok' ? '#bfe6d4' : (kind === 'err' ? '#f2c9c9' : '#d9dee6');
+      b.style.color = kind === 'ok' ? '#137a4c' : (kind === 'err' ? '#b03a34' : '#79818f');
+      b.style.background = kind === 'ok' ? '#f2fbf6' : (kind === 'err' ? '#fff6f5' : '#fff');
+    }catch(e){}
+  }
+  function cloudAfter(){ try{ render(); }catch(e){} }
+  function cloudPull(remote){
+    try{
+      var v = (typeof remote === 'string') ? JSON.parse(remote) : remote;
+      CLOUD.ready = true;
+      var n = normalize(v);
+      if(!n) return;
+      var rE = Number(n.epoch) || 0, lE = Number(state.epoch) || 0;
+      if(rE < lE){ cloudPush(); return; }
+      var rRev = Number(n.rev) || 0, lRev = Number(state.rev) || 0;
+      if(rE > lE){
+        state = n;
+        cloudAfter();
+        cloudPush();
+      }else if(rRev > lRev){
+        n.votes = mergeVotes(state.votes, n.votes);
+        state = n;
+        cloudAfter();
+      }else{
+        var mv = mergeVotes(state.votes, n.votes);
+        if(JSON.stringify(mv) !== JSON.stringify(state.votes)){
+          state.votes = mv;
+          state.rev = (Number(state.rev) || 1) + 1;
+          cloudAfter();
+          cloudPush();
+        }
+      }
+    }catch(e){}
+  }
+  function cloudPush(){
+    if(!CLOUD.ready){ CLOUD.pending = true; return; }
+    if(CLOUD.mode === 'fb' && CLOUD.ref){
+      try{ CLOUD.ref.set(JSON.stringify(state)); }catch(e){}
+    }else if(CLOUD.mode === 'api'){
+      try{ fetch('/api/state', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(state) }); }catch(e){}
+    }
+  }
+  function fbReady(){
+    setCloudStatus('Firebaseに接続中…', '');
+    var urls = [
+      FB_CFG.databaseURL,
+      String(FB_CFG.databaseURL).replace('default-rtdb.firebaseio.com', 'default-rtdb.asia-southeast1.firebasedatabase.app')
+    ];
+    var pick = 0;
+    function probeNext(){
+      if(pick >= urls.length){ startSdk(urls[0]); return; }
+      var u = urls[pick++];
+      try{
+        fetch(u + '/.json').then(function(r){
+          if(r.status === 404){ probeNext(); } else { startSdk(u); }
+        }).catch(function(){ startSdk(urls[0]); });
+      }catch(e){ startSdk(urls[0]); }
+    }
+    function startSdk(dbUrl){
+      FB_CFG.databaseURL = dbUrl;
+      var a = document.createElement('script');
+      a.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
+      var f = document.createElement('script');
+      f.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js';
+      var n = 0;
+      function fail(){
+        CLOUD.mode = 'off';
+        setCloudStatus('Firebase接続エラー（DB作成・ルール設定を確認）', 'err');
+        apiProbe();
+      }
+      function done(){
+        if(++n < 2) return;
+        try{
+          firebase.initializeApp(FB_CFG);
+          CLOUD.ref = firebase.database().ref('tourney/state');
+          CLOUD.ref.on('value', function(snap){
+            CLOUD.mode = 'fb';
+            setCloudStatus('Firebase接続中（全端末リアルタイム）', 'ok');
+            var v = snap.val();
+            if(v){ cloudPull(v); }
+            else{ CLOUD.ready = true; if(CLOUD.pending) cloudPush(); }
+          }, function(){ fail(); });
+        }catch(e){ fail(); }
+      }
+      a.onload = done; f.onload = done;
+      a.onerror = fail; f.onerror = fail;
+      document.head.appendChild(a); document.head.appendChild(f);
+    }
+    probeNext();
+  }
+  function apiProbe(){
+    try{
+      fetch('/api/state').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+        if(j){
+          CLOUD.mode = 'api';
+          setCloudStatus('サーバー同期オン', 'ok');
+          if(!j.empty){ cloudPull(j); }
+          else{ CLOUD.ready = true; if(CLOUD.pending) cloudPush(); }
+        }else{
+          CLOUD.ready = true; if(CLOUD.pending) cloudPush();
+        }
+      }).catch(function(){ CLOUD.ready = true; if(CLOUD.pending) cloudPush(); });
+    }catch(e){}
+  }
+  (function(){
+    fbReady();
+  })();
+  setTimeout(function(){ if(!CLOUD.ready){ CLOUD.ready = true; if(CLOUD.pending) cloudPush(); } }, 4000);
+  setInterval(function(){
+    if(CLOUD.mode !== 'api' || CLOUD.busy) return;
+    CLOUD.busy = true;
+    fetch('/api/state').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
+      if(j && !j.empty) cloudPull(j);
+      CLOUD.busy = false;
+    }).catch(function(){ CLOUD.busy = false; });
+  }, 2500);
+
+
+
+  /* ================= 設定 ================= */
+  var KEY = 'tourney_board_v6';
+  var NAMES_DEFAULT = ['梅田','京橋','新大阪','天王寺','寝屋川','枚方','門真','高槻','本町','松原','阪急茨木','JR茨木'];
+  var POOL_DEFAULT = [
+    '弥生会計→簿記３級→簿記２級　次に提案する講座は？',
+    '３月が決算だから休みたいと言われたときの対応',
+    '受講生がワードって趣味で使うことある？と聞かれたときの対応',
+    'Excel入門に２０時間かかっている受講生かける一言'
+  ];
+
+  var ROUNDS = [
+    { en:'ROUND 1', jp:'1回戦',  ids:['r1a','r1b','r1c','r1d','r1e','r1f'], size:2, final:false },
+    { en:'ROUND 2', jp:'2回戦',  ids:['r2a','r2b','r2c'], size:2, final:false },
+    { en:'FINAL',   jp:'3回戦（決勝）', ids:['r3a'], size:3, final:true }
+  ];
+  var MATCH_IDS = [], SIZE_OF = {}, LABEL = {}, GROUP = ['A組','B組','C組','D組','E組','F組'];
+  ROUNDS.forEach(function(rd){
+    rd.ids.forEach(function(m, i){
+      MATCH_IDS.push(m); SIZE_OF[m] = rd.size;
+      LABEL[m] = rd.final ? '決勝（3回戦 A組）' : (rd.ids.length === 1 ? rd.jp + ' A組' : rd.jp + ' ' + GROUP[i]);
+    });
+  });
+
+  /* A+B→2回戦A / C+D→2回戦B / E+F→2回戦C / 2回戦A・B・Cの勝者→決勝（3回戦A組・3組対戦） */
+  var SRC = {
+    r1a:[{p:0},{p:1}], r1b:[{p:2},{p:3}], r1c:[{p:4},{p:5}],
+    r1d:[{p:6},{p:7}], r1e:[{p:8},{p:9}], r1f:[{p:10},{p:11}],
+    r2a:[{m:'r1a'},{m:'r1b'}],
+    r2b:[{m:'r1c'},{m:'r1d'}],
+    r2c:[{m:'r1e'},{m:'r1f'}],
+    r3a:[{m:'r2a'},{m:'r2b'},{m:'r2c'}]
+  };
+
+  /* ================= 状態 ================= */
+  function shuffle(a){
+    for(var i = a.length - 1; i > 0; i--){
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function blankWinners(){ var w = {}; MATCH_IDS.forEach(function(m){ w[m] = null; }); return w; }
+
+  function fresh(){
+    return {
+      players: shuffle(NAMES_DEFAULT.slice()),
+      winners: blankWinners(),
+      topic: '',
+      pool: POOL_DEFAULT.slice(),
+      votes: {},
+      voteMatch: 'auto',
+      votingOpen: false,
+      voteMins: 60,
+      voteEndsAt: 0,
+      registrations: {},
+      finalShow: null,
+      finalVideoUrl: 'final-video.mp4',
+      drum: null,
+      roomAnn: { revealed:false, endsAt:0 },
+      present: { order: NAMES_DEFAULT.slice(), idx:0, active:false },
+      epoch: 0,
+      rev: 1
+    };
+  }
+
+  function normalizeVotes(v){
+    var out = {};
+    Object.keys(v || {}).forEach(function(m){
+      if(MATCH_IDS.indexOf(m) < 0) return;
+      var src = v[m] || {}, bucket = {};
+      Object.keys(src).forEach(function(k){
+        var i = Number(k);
+        if(!(i >= 0 && i < 12)) return;
+        var rec = src[k];
+        var ch = (rec && typeof rec === 'object') ? rec.choice : rec;
+        if(ch !== 'a' && ch !== 'b' && ch !== 'c') return;
+        if('abc'.indexOf(ch) >= SIZE_OF[m]) return;
+        bucket[i] = { choice: ch, at: (rec && rec.at) ? Number(rec.at) : 0 };
+      });
+      out[m] = bucket;
+    });
+    return out;
+  }
+
+  function normalize(s){
+    var d = fresh();
+    if(!s || typeof s !== 'object') return d;
+    if(s.registrations && typeof s.registrations === 'object') d.registrations = s.registrations;
+    if(s.finalShow && typeof s.finalShow === 'object') d.finalShow = s.finalShow;
+    if(typeof s.finalVideoUrl === 'string' && s.finalVideoUrl.trim() !== '') d.finalVideoUrl = s.finalVideoUrl.trim();
+    if(Array.isArray(s.players) && s.players.length === 12){
+      d.players = s.players.map(function(x){ return String(x == null ? '' : x); });
+    }
+    if(s.winners && typeof s.winners === 'object'){
+      MATCH_IDS.forEach(function(m){
+        var v = s.winners[m];
+        d.winners[m] = (v === 'a' || v === 'b' || v === 'c') && 'abc'.indexOf(v) < SIZE_OF[m] ? v : null;
+      });
+    }
+    if(typeof s.topic === 'string') d.topic = s.topic;
+    if(Array.isArray(s.pool) && s.pool.length){
+      d.pool = s.pool.map(function(x){ return String(x == null ? '' : x); })
+                     .filter(function(x){ return x.trim() !== ''; });
+      if(!d.pool.length) d.pool = POOL_DEFAULT.slice();
+    }
+    d.votes = normalizeVotes(s.votes);
+    if(typeof s.voteMatch === 'string') d.voteMatch = s.voteMatch;
+    d.votingOpen = !!s.votingOpen;
+    d.voteMins = (Number(s.voteMins) > 0) ? Number(s.voteMins) : 60;
+    d.voteEndsAt = Number(s.voteEndsAt) || 0;
+    if(s.drum && typeof s.drum === 'object' && (s.drum.kind === 'topic' || s.drum.kind === 'players') &&
+       Number(s.drum.endsAt) > Date.now() - 5000){
+      d.drum = { kind:s.drum.kind, endsAt:Number(s.drum.endsAt),
+                 pool:Array.isArray(s.drum.pool) ? s.drum.pool.map(function(x){ return String(x); }).filter(function(x){ return x.trim() !== ''; }) : [] };
+    }
+    if(s.roomAnn && typeof s.roomAnn === 'object'){
+      d.roomAnn = { revealed: !!s.roomAnn.revealed, endsAt: Number(s.roomAnn.endsAt) || 0 };
+    }
+    if(s.present && typeof s.present === 'object' && Array.isArray(s.present.order)){
+      d.present = { order: s.present.order.map(function(x){ return String(x == null ? '' : x); }),
+                    idx: (Number(s.present.idx) > 0 ? (Number(s.present.idx)|0) : 0),
+                    active: !!s.present.active };
+    }
+    d.rev = Number(s.rev) || 1;
+    d.epoch = Number(s.epoch) || 0;
+    return d;
+  }
+
+  function readStore(){
+    try{ var raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; }catch(e){ return null; }
+  }
+  function readHash(){
+    try{
+      var h = location.hash ? decodeURIComponent(location.hash.slice(1)) : '';
+      return h ? JSON.parse(h) : null;
+    }catch(e){ return null; }
+  }
+  function mergeVotes(a, b){
+    var out = {};
+    Object.keys(b || {}).forEach(function(m){
+      out[m] = {};
+      Object.keys(b[m]).forEach(function(i){ out[m][i] = b[m][i]; });
+    });
+    Object.keys(a || {}).forEach(function(m){
+      out[m] = out[m] || {};
+      Object.keys(a[m]).forEach(function(i){
+        var mine = a[m][i], theirs = out[m][i];
+        if(!theirs || (Number(mine.at) || 0) > (Number(theirs.at) || 0)) out[m][i] = mine;
+      });
+    });
+    return out;
+  }
+
+  var state = normalize(readHash() || readStore());
+  var displayWin = null;
+
+  function save(){
+    try{
+      var cur = readStore();
+      if(cur && (Number(cur.epoch) || 0) > (Number(state.epoch) || 0)){
+        state = normalize(cur);
+        render();
+      }else if(cur && (Number(cur.epoch) || 0) === (Number(state.epoch) || 0)){
+        if(cur.votes) state.votes = mergeVotes(state.votes, normalizeVotes(cur.votes));
+        state.rev = Math.max(Number(state.rev) || 1, Number(cur.rev) || 1);
+      }
+      localStorage.setItem(KEY, JSON.stringify(state));
+    }catch(e){}
+    cloudPush();
+  }
+  function push(){
+    try{ if(displayWin && !displayWin.closed) displayWin.postMessage({ type:'tourney-state', state:state }, '*'); }catch(e){}
+    bcMsg({ type:'tourney-state', state:state });
+  }
+  function pushDrum(msg){
+    try{ if(displayWin && !displayWin.closed) displayWin.postMessage(msg, '*'); }catch(e){}
+    bcMsg(msg);
+  }
+  function commit(){ save(); render(); push(); }
+  function flashAdmin(msg){
+    var el = document.getElementById('notice');
+    el.textContent = msg; el.className = 'notice show';
+    clearTimeout(flashAdmin.t);
+    flashAdmin.t = setTimeout(function(){ el.className = 'notice'; }, 3600);
+  }
+
+  /* ================= 勝ち上がり ================= */
+  function winnerOf(m){ return state.winners[m] || null; }
+  function winnerIdx(m){ var w = winnerOf(m); return w ? 'abc'.indexOf(w) : -1; }
+  function playerOf(m, i){
+    var ref = SRC[m] && SRC[m][i];
+    if(!ref) return null;
+    if(ref.p !== undefined) return ref.p;
+    if(ref.m){
+      var wIdx = winnerIdx(ref.m);
+      if(wIdx < 0) return null;
+      return playerOf(ref.m, wIdx);
+    }
+    return null;
+  }
+  function playerName(i){
+    var n = (state.players[i] == null ? '' : String(state.players[i])).trim();
+    return n === '' ? '（名前なし）' : n;
+  }
+  function matchReady(m){
+    for(var i = 0; i < SIZE_OF[m]; i++){ if(playerOf(m, i) === null) return false; }
+    return true;
+  }
+  function tallyOf(m){
+    var b = (state.votes && state.votes[m]) || {};
+    var t = { counts:{ a:0, b:0, c:0 }, total:0 };
+    Object.keys(b).forEach(function(k){
+      var rec = b[k];
+      if(!rec) return;
+      var ch = rec.choice;
+      if(ch === 'a' || ch === 'b' || ch === 'c'){ t.counts[ch]++; t.total++; }
+    });
+    return t;
+  }
+  function autoVoteMatch(){
+    for(var i = 0; i < MATCH_IDS.length; i++){
+      var m = MATCH_IDS[i];
+      if(matchReady(m) && !winnerOf(m)) return m;
+    }
+    for(var j = 0; j < MATCH_IDS.length; j++){
+      if(matchReady(MATCH_IDS[j])) return MATCH_IDS[j];
+    }
+    return '';
+  }
+  function activeVoteMatch(){
+    if(state.voteMatch && state.voteMatch !== 'auto' &&
+       MATCH_IDS.indexOf(state.voteMatch) >= 0 && matchReady(state.voteMatch)) return state.voteMatch;
+    return autoVoteMatch();
+  }
+
+  function dependents(m, acc){
+    acc = acc || [];
+    MATCH_IDS.forEach(function(c){
+      if(acc.indexOf(c) >= 0) return;
+      var hit = SRC[c].some(function(ref){ return ref.m === m; });
+      if(hit){ acc.push(c); dependents(c, acc); }
+    });
+    return acc;
+  }
+  function setWinner(m, side){
+    state.winners[m] = (state.winners[m] === side) ? null : side;
+    dependents(m).forEach(function(c){ state.winners[c] = null; });
+    state.rev = (Number(state.rev) || 1) + 1;
+    commit();
+  }
+
+  /* ================= 描画：ブラケット ================= */
+  function esc(s){
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  function slotHTML(m, i){
+    var p = playerOf(m, i);
+    var letter = 'abc'[i];
+    var w = winnerOf(m);
+    var cls = 'slot';
+    if(p === null) cls += ' empty';
+    else if(w === letter) cls += ' win';
+    else if(w) cls += ' lose';
+    var crown = (w === letter) ? '<span class="cr">👑</span>' : '<span class="cr"></span>';
+    var vn = '';
+    if(p !== null){
+      var c = tallyOf(m).counts[letter] || 0;
+      if(c > 0) vn = '<span class="vnum">' + c + '票</span>';
+    }
+    return '<button type="button" class="' + cls + '" data-m="' + m + '" data-i="' + i + '"' +
+      (p === null ? ' disabled' : '') + '>' + crown +
+      '<span class="nm">' + esc(p === null ? '未定' : playerName(p)) + '</span>' + vn + '</button>';
+  }
+
+  function matchHTML(m){
+    var size = SIZE_OF[m];
+    var cur = activeVoteMatch();
+    var rows = '';
+    for(var i = 0; i < size; i++) rows += slotHTML(m, i);
+    var badge = size === 3 ? '<span class="badge">3組対戦</span>' : '';
+    return '<div class="match' + (m === 'r3a' ? ' final' : '') +
+      (m === cur && state.votingOpen ? ' voting' : '') + '" data-m="' + m + '" data-size="' + size + '">' +
+      '<div class="mtag"><span>' + LABEL[m] + '</span>' + badge + '</div>' + rows + '</div>';
+  }
+
+  function champHTML(){
+    var w = winnerOf('r3a');
+    if(!w) return '<div class="champ empty"><span class="lbl">CHAMPION</span><span class="nm">まだ決まっていません</span></div>';
+    var p = playerOf('r3a', 'abc'.indexOf(w));
+    return '<div class="champ"><span class="lbl">CHAMPION</span><span class="nm">🏆 ' + esc(p === null ? '' : playerName(p)) + '</span></div>';
+  }
+
+  var LAYOUT = {
+    r1a:{c:1,r:'1/3'}, r1b:{c:1,r:'3/5'}, r1c:{c:1,r:'5/7'},
+    r1d:{c:1,r:'7/9'}, r1e:{c:1,r:'9/11'}, r1f:{c:1,r:'11/13'},
+    r2a:{c:2,r:'2/4'}, r2b:{c:2,r:'6/8'}, r2c:{c:2,r:'10/12'},
+    r3a:{c:3,r:'5/9'}
+  };
+
+  function roundHead(){
+    var cols = [
+      { en:'ROUND 1', jp:'1回戦', n:'6組' },
+      { en:'ROUND 2', jp:'2回戦', n:'3組' },
+      { en:'FINAL',   jp:'3回戦（決勝）', n:'1組・3組対戦' }
+    ];
+    return '<div class="rlabels">' + cols.map(function(c){
+      return '<div class="round-label"><span class="en">' + c.en + '</span>' +
+             '<span class="jp">' + c.jp + '</span><span class="cnt">' + c.n + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  function renderBracket(){
+    var box = document.getElementById('bracket');
+    var cells = '';
+    MATCH_IDS.forEach(function(m){
+      var p = LAYOUT[m];
+      if(!p) return;
+      cells += '<div class="cell" style="grid-column:' + p.c + ';grid-row:' + p.r + '">' +
+                 matchHTML(m) + '</div>';
+    });
+    cells += '<div class="cell" style="grid-column:3;grid-row:9/13;align-items:flex-start">' + champHTML() + '</div>';
+    box.innerHTML = roundHead() + '<div class="brgrid">' + cells + '</div>';
+    document.getElementById('playerCount').textContent = state.players.length + '名';
+    drawLines();
+  }
+
+  function drawLines(){
+    var wrap = document.getElementById('brwrap');
+    var svg = document.getElementById('lines');
+    if(!wrap || !svg) return;
+    var wr = wrap.getBoundingClientRect();
+    if(!wr.width || !wr.height){ svg.innerHTML = ''; return; }
+    var sl = wrap.scrollLeft || 0, stp = wrap.scrollTop || 0;
+    svg.setAttribute('viewBox', '0 0 ' + wr.width + ' ' + wr.height);
+    var out = '';
+    function box(m){
+      var el = wrap.querySelector('.match[data-m="' + m + '"]');
+      if(!el) return null;
+      var r = el.getBoundingClientRect();
+      return { l:r.left - wr.left + sl, r:r.right - wr.left + sl,
+               cy:r.top - wr.top + stp + r.height / 2 };
+    }
+    MATCH_IDS.forEach(function(c){
+      var cb = box(c);
+      if(!cb) return;
+      SRC[c].forEach(function(ref){
+        if(!ref.m) return;
+        var pb = box(ref.m);
+        if(!pb) return;
+        var mx = pb.r + Math.max(16, (cb.l - pb.r) / 2);
+        var on = winnerOf(ref.m) ? ' class="on"' : '';
+        out += '<path' + on + ' d="M' + pb.r.toFixed(1) + ' ' + pb.cy.toFixed(1) +
+               ' H' + mx.toFixed(1) + ' V' + cb.cy.toFixed(1) + ' H' + cb.l.toFixed(1) + '"/>';
+      });
+    });
+    svg.innerHTML = out;
+  }
+
+  /* ================= 描画：参加者・お題・投票 ================= */
+  function renderPlayers(list){
+    var arr = (arguments.length && Array.isArray(list)) ? list : state.players;
+    document.getElementById('players').innerHTML = arr.map(function(n, i){
+      return '<span><b>' + (i + 1) + '</b>' + esc(playerName.call(null, arr === state.players ? i : 0, n)) + '</span>';
+    }).join('');
+    document.getElementById('playerCount').textContent = state.players.length + '名';
+  }
+
+  function renderTopic(t){
+    var el = document.getElementById('topicNow');
+    var isDrum = arguments.length && typeof t === 'string';
+    var text = isDrum ? t : (state.topic || '').trim();
+    el.textContent = text === '' ? 'まだ表示していません' : text;
+    el.className = 'topic-now' + (text === '' ? ' empty' : '') + (isDrum ? ' drum' : '');
+    document.getElementById('pool').value = state.pool.join('\n');
+    document.getElementById('poolCount').textContent = state.pool.length + '件';
+  }
+
+  function fmtClock(sec){
+    sec = Math.max(0, Math.ceil(sec));
+    var m = Math.floor(sec / 60), s = sec - m * 60;
+    return m + ':' + ('0' + s).slice(-2);
+  }
+
+  function renderVote(){
+    var selEl = document.getElementById('voteMatchSel');
+    var ready = MATCH_IDS.filter(matchReady);
+    var opts = ['<option value="auto"' + (state.voteMatch === 'auto' ? ' selected' : '') + '>自動（次の対戦）</option>'];
+    ready.forEach(function(m){
+      opts.push('<option value="' + m + '"' + (state.voteMatch === m ? ' selected' : '') + '>' +
+        LABEL[m] + '（' + tallyOf(m).total + '票）</option>');
+    });
+    selEl.innerHTML = opts.join('');
+    if(state.voteMatch !== 'auto' && ready.indexOf(state.voteMatch) < 0) selEl.value = 'auto';
+
+    var minsEl = document.getElementById('voteMins');
+    if(minsEl && document.activeElement !== minsEl){
+      var mv = state.voteMins / 60;
+      minsEl.value = (mv === Math.floor(mv)) ? String(mv) : mv.toFixed(1);
+    }
+
+    var st = document.getElementById('voteState');
+    st.textContent = state.votingOpen ? '受付中' : '停止中';
+    st.className = 'state ' + (state.votingOpen ? 'on' : 'off');
+    updateVoteTimer();
+
+    var tb = document.getElementById('btnVoteToggle');
+    tb.textContent = state.votingOpen ? '投票を終了する' : '投票を開始する';
+    tb.className = 'btn big ' + (state.votingOpen ? 'stop' : 'primary');
+
+    var m = activeVoteMatch();
+    var bars = document.getElementById('voteBars');
+    var meta = document.getElementById('voteMeta');
+    var chips = document.getElementById('voteChips');
+
+    if(!m){
+      bars.innerHTML = '<div class="bar-head"><span>対戦カード待ち</span></div>' +
+        '<p class="hint">1回戦の勝ち上がりが決まると投票できます。</p>';
+      meta.textContent = '';
+      chips.innerHTML = '';
+      return;
+    }
+
+    var t = tallyOf(m);
+    var rows = '';
+    for(var i = 0; i < SIZE_OF[m]; i++){
+      var p = playerOf(m, i), letter = 'abc'[i];
+      var c = t.counts[letter] || 0;
+      var pct = t.total ? Math.round(c / t.total * 100) : 0;
+      rows += '<div class="bar-row">' +
+        '<span class="bn">' + esc(p === null ? '未定' : playerName(p)) + '</span>' +
+        '<span class="bv">' + c + '票</span>' +
+        '<span class="bar"><span style="width:' + pct + '%"></span></span></div>';
+    }
+    bars.innerHTML = '<div class="bar-head"><span>' + LABEL[m] + '</span><span>合計 ' + t.total + '票</span></div>' + rows;
+
+    var bucket = (state.votes && state.votes[m]) || {};
+    var voted = Object.keys(bucket).filter(function(k){ return !!bucket[k]; }).length;
+    meta.textContent = '投票済み ' + voted + '教室 ／ 未投票 ' + Math.max(0, state.players.length - voted) + '教室';
+
+    var cs = Object.keys(bucket).map(function(k){
+      var i2 = Number(k), rec = bucket[k];
+      var wIdx = 'abc'.indexOf(rec.choice);
+      var target = wIdx >= 0 ? playerOf(m, wIdx) : null;
+      return '<span class="chip"><b>' + esc(playerName(i2)) + '</b> → ' +
+        esc(target === null ? '—' : playerName(target)) + '</span>';
+    });
+    chips.innerHTML = cs.length ? cs.join('') : '<span class="chip">まだ票はありません</span>';
+  }
+
+  function updateVoteTimer(){
+    var el = document.getElementById('voteTimer');
+    if(!el) return;
+    if(state.votingOpen && state.voteEndsAt){
+      var left = (state.voteEndsAt - Date.now()) / 1000;
+      el.textContent = '残り ' + fmtClock(left);
+      el.className = 'vote-timer' + (left < 10 ? ' urgent' : '');
+    }else{
+      el.textContent = '設定時間：' + fmtClock(state.voteMins) + '（開始前）';
+      el.className = 'vote-timer';
+    }
+  }
+
+  function syncFinalShow(){
+    var w = state.winners.r3a;
+    if(w){
+      if(state.finalShow && state.finalShow.winner === w) return;
+      var t = tallyOf('r3a');
+      function finalName(i){
+        var n = (state.players[i] == null ? '' : String(state.players[i])).trim();
+        return n === '' ? '（名前なし）' : n;
+      }
+      var ranks = [];
+      for(var i = 0; i < SIZE_OF.r3a; i++){
+        var L = 'abc'[i];
+        ranks.push({ name: finalName(playerOf('r3a', i)) , votes: (t.counts[L] || 0), win: (w === L) });
+      }
+      ranks.sort(function(x, y){ return y.votes - x.votes; });
+      state.finalShow = { winner: w, ranks: ranks, video: (state.finalVideoUrl || 'final-video.mp4'), at: Date.now() };
+      commit();
+      flashAdmin('決勝の結果を表示用に公開しました（動画の後で1〜3位と得票数が出ます）。');
+    }else if(state.finalShow){
+      state.finalShow = null;
+      commit();
+    }
+  }
+
+  function render(){
+    if(drumBusy && state.drum && state.drum.kind === 'players'){
+      renderVoteProg();
+      setTimeout(drawLines, 30);
+      return;
+    }
+    syncFinalShow();
+    renderPlayers();
+    renderTopic();
+    renderVote();
+    renderVoteProg();
+    renderBracket();
+    setTimeout(drawLines, 30);
+  }
+
+  /* ================= 操作 ================= */
+  document.getElementById('bracket').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('.slot') : null;
+    if(!b || b.disabled) return;
+    var m = b.getAttribute('data-m'), side = 'abc'[Number(b.getAttribute('data-i'))];
+    var nmEl = b.querySelector('.nm');
+    var name = nmEl ? (nmEl.textContent || '').trim() : ('枠' + (Number(b.getAttribute('data-i')) + 1));
+    var isCancel = (winnerOf(m) === side);
+    var depNote = '';
+    var deps = dependents(m);
+    for(var i = 0; i < deps.length; i++){
+      if(winnerOf(deps[i])){ depNote = 'この対戦より先（決勝側）の勝敗はリセットされます。'; break; }
+    }
+    openSlotConfirm(
+      isCancel ? (name + ' の勝ち上がりを取り消しますか？') : ('「' + name + '」を勝ち上がりにしますか？'),
+      depNote,
+      function(ok){ if(ok) setWinner(m, side); }
+    );
+  });
+
+  /* ==== 勝ち上がり確認モーダル ==== */
+  function openSlotConfirm(msg, note, cb){
+    var modal = document.getElementById('confirmModal');
+    if(!modal){ cb(true); return; }
+    document.getElementById('cmMsg').textContent = msg;
+    var noteEl = document.getElementById('cmNote');
+    noteEl.textContent = note || '';
+    noteEl.style.display = note ? '' : 'none';
+    modal.style.display = 'flex';
+    var done = false;
+    function close(res){
+      if(done) return;
+      done = true;
+      modal.style.display = 'none';
+      cb(res);
+    }
+    document.getElementById('cmYes').onclick = function(){ close(true); };
+    document.getElementById('cmNo').onclick = function(){ close(false); };
+    modal.querySelector('.cm-back').onclick = function(){ close(false); };
+  }
+
+  document.getElementById('btnResetWin').addEventListener('click', function(){
+    state.winners = blankWinners();
+    state.rev = (Number(state.rev) || 1) + 1;
+    commit();
+    flashAdmin('勝敗をすべてリセットしました。');
+  });
+
+  document.getElementById('btnVoteToggle').addEventListener('click', function(){
+    if(state.votingOpen){
+      state.votingOpen = false;
+      state.voteEndsAt = 0;
+      state.rev = (Number(state.rev) || 1) + 1;
+      commit();
+      flashAdmin('投票を終了しました。表示用では投票できません。');
+      return;
+    }
+    if(!activeVoteMatch()){
+      flashAdmin('投票できる対戦がまだありません。1回戦の勝ち上がりを決めてください。');
+      return;
+    }
+    var minsEl = document.getElementById('voteMins');
+    var mins = Number(minsEl.value);
+    if(!(mins > 0) || mins < 0.5) mins = 1;
+    var secs = Math.round(mins * 60);
+    state.voteMins = secs;
+    state.voteEndsAt = Date.now() + secs * 1000;
+    state.votingOpen = true;
+    state.rev = (Number(state.rev) || 1) + 1;
+    commit();
+    flashAdmin('投票を開始しました（' + fmtClock(secs) + '）。時間になると自動で締め切ります。');
+  });
+
+  /* 自動締め切り＋カウントダウン更新 */
+  setInterval(function(){
+    if(state.votingOpen && state.voteEndsAt && Date.now() > state.voteEndsAt){
+      state.votingOpen = false;
+      state.voteEndsAt = 0;
+      state.rev = (Number(state.rev) || 1) + 1;
+      commit();
+      flashAdmin('投票時間が経過したため自動で締め切りました。');
+    }else{
+      updateVoteTimer();
+    }
+  }, 300);
+
+  document.getElementById('voteMatchSel').addEventListener('change', function(){
+    state.voteMatch = this.value;
+    state.rev = (Number(state.rev) || 1) + 1;
+    commit();
+  });
+
+  document.getElementById('btnApplyTop').addEventListener('click', function(){
+    var m = activeVoteMatch();
+    if(!m){ flashAdmin('投票できる対戦がありません。'); return; }
+    var t = tallyOf(m), best = null, bestV = -1, tie = false;
+    for(var i = 0; i < SIZE_OF[m]; i++){
+      var L = 'abc'[i], c = t.counts[L] || 0;
+      if(c > bestV){ bestV = c; best = L; tie = false; }
+      else if(c === bestV && c > 0){ tie = true; }
+    }
+    if(bestV <= 0){ flashAdmin('まだ票がありません。'); return; }
+    if(tie){ flashAdmin('同票のため自動決定できません。枠を押して選んでください。'); return; }
+    var p = playerOf(m, 'abc'.indexOf(best));
+    setWinner(m, best);
+    flashAdmin(LABEL[m] + '：' + playerName(p) + ' を勝ち上がりにしました。表示用の前面にお知らせが出ています。');
+  });
+
+  document.getElementById('btnVoteReset').addEventListener('click', function(){
+    var m = activeVoteMatch();
+    if(!m){ return; }
+    state.votes[m] = {};
+    state.rev = (Number(state.rev) || 1) + 1;
+    commit();
+    flashAdmin(LABEL[m] + ' の票をリセットしました。');
+  });
+
+  /* ---------- ドラムロール：お題 ---------- */
+  var drumBusy = false;
+  document.getElementById('btnRandom').addEventListener('click', function(){
+    if(drumBusy) return;
+    var pool = state.pool || [];
+    if(!pool.length){ flashAdmin('お題リストが空です。'); return; }
+    if(pool.length === 1){
+      state.topic = pool[0];
+      state.rev = (Number(state.rev) || 1) + 1;
+      commit();
+      return;
+    }
+    drumBusy = true;
+    var btn = this;
+    btn.disabled = true;
+    var cand = pool.filter(function(x){ return x !== state.topic; });
+    if(!cand.length) cand = pool;
+    var finalTopic = cand[Math.floor(Math.random() * cand.length)];
+    var endsAt = Date.now() + 2600;
+    state.drum = { kind:'topic', endsAt:endsAt, pool:pool.slice() };
+    state.rev = (Number(state.rev) || 1) + 1;
+    commit();
+    var start = Date.now(), TOTAL = 2600;
+    (function step(){
+      var el = Date.now() - start;
+      if(el >= TOTAL){
+        state.drum = null;
+        state.topic = finalTopic;
+        state.rev = (Number(state.rev) || 1) + 1;
+        drumBusy = false;
+        btn.disabled = false;
+        commit();
+        return;
+      }
+      renderTopic(pool[Math.floor(Math.random() * pool.length)]);
+      var k = el / TOTAL;
+      setTimeout(step, 55 + k * k * 300);
+    })();
+  });
+
+  /* ---------- 組み分け再抽選（ドラムロール付き・全端末で同じアニメーション） ---------- */
+  document.getElementById('btnDraw').addEventListener('click', function(){
+    if(drumBusy) return;
+    drumBusy = true;
+    var btn = this; btn.disabled = true;
+    var shuffled = shuffle(NAMES_DEFAULT.slice());
+    var pool = shuffled.filter(function(x, ix){ return shuffled.indexOf(x) === ix; });
+    if(pool.length < 2) pool = NAMES_DEFAULT.slice();
+    var endsAt = Date.now() + 2600;
+    state.drum = { kind:'players', endsAt:endsAt, pool:pool.slice() };
+    state.rev = (Number(state.rev) || 1) + 1;
+    commit();
+    var start = Date.now(), TOTAL = 2600;
+    var slots = document.querySelectorAll('#bracket .side .nm, #players span, #voteVs .vp .nm');
+    (function step(){
+      var el = Date.now() - start;
+      var pick = pool[Math.floor(Math.random() * pool.length)];
+      for(var i = 0; i < slots.length; i++) slots[i].textContent = pick;
+      if(el >= TOTAL){
+        state.drum = null;
+        state.players = shuffled;
+        state.winners = blankWinners();
+        state.votes = {};
+        state.votingOpen = false;
+        state.voteEndsAt = 0;
+        state.roomAnn = { revealed:true, endsAt:0 };
+        state.present = { order: shuffled.slice(), idx:0, active:false };
+        state.rev = (Number(state.rev) || 1) + 1;
+        drumBusy = false; btn.disabled = false;
+        commit();
+        flashAdmin('組み分けを抽選しました（勝敗・票もリセット）。表示用はドラムロールのあと教室名が表示されます。');
+        return;
+      }
+      var k = el / TOTAL;
+      setTimeout(step, 55 + k * k * 300);
+    })();
+  });
+
+  /* ---------- 各教室発表（表示用に1分カウントダウン） ---------- */
+  var ANN_SECS = 60;
+  function updateAnnTimer(){
+    var el = document.getElementById('annTimer');
+    if(!el) return;
+    var ra = state.roomAnn || { revealed:false, endsAt:0 };
+    if(ra.revealed && ra.endsAt && ra.endsAt > Date.now()){
+      var left = (ra.endsAt - Date.now()) / 1000;
+      el.textContent = '表示用カウントダウン：残り ' + fmtClock(left);
+      el.className = 'vote-timer' + (left < 10 ? ' urgent' : '');
+    }else if(ra.revealed){
+      el.textContent = '教室名：表示中（カウントダウン停止中）';
+      el.className = 'vote-timer';
+    }else{
+      el.textContent = '教室名：未発表';
+      el.className = 'vote-timer';
+    }
+  }
+  document.getElementById('btnAnnStart').addEventListener('click', function(){
+    if(drumBusy) return;
+    state.roomAnn = { revealed:true, endsAt: Date.now() + ANN_SECS * 1000 };
+    state.rev = (Number(state.rev) || 1) + 1;
+    commit();
+    flashAdmin('各教室の発表カウントダウン（1分）を表示用に開始しました。教室名も表示します。');
+  });
+  document.getElementById('btnAnnStop').addEventListener('click', function(){
+    var ra = state.roomAnn || { revealed:false, endsAt:0 };
+    if(!ra.revealed){ flashAdmin('教室名はまだ発表されていません。'); return; }
+    if(!ra.endsAt || ra.endsAt <= Date.now()){ flashAdmin('動いているカウントダウンはありません。'); return; }
+    state.roomAnn = { revealed:true, endsAt:0 };
+    state.rev = (Number(state.rev) || 1) + 1;
+    commit();
+    flashAdmin('カウントダウンを停止しました。');
+  });
+  setInterval(updateAnnTimer, 300);
+  updateAnnTimer();
+
+  document.getElementById('btnClearTopic').addEventListener('click', function(){
+    state.topic = '';
+    state.rev = (Number(state.rev) || 1) + 1;
+    commit();
+  });
+
+  document.getElementById('btnSavePool').addEventListener('click', function(){
+    var lines = document.getElementById('pool').value.split('\n')
+      .map(function(x){ return x.trim(); }).filter(function(x){ return x !== ''; });
+    if(!lines.length){ flashAdmin('お題を1行以上入れてください。'); return; }
+    state.pool = lines;
+    state.rev = (Number(state.rev) || 1) + 1;
+    commit();
+    flashAdmin('お題リストを保存しました（' + lines.length + '件）。');
+  });
+
+  document.getElementById('btnOpen').addEventListener('click', function(){
+    try{ window.open(location.href.split('#')[0].replace(/\/$/, '') + '/display.html', 'tourney_display'); }catch(e){}
+  });
+
+  /* 表示用からの票 */
+  window.addEventListener('message', function(e){
+    var d = e.data;
+    if(!d) return;
+    if(d.type === 'tourney-vote'){
+      var m = d.matchId, i = Number(d.voter);
+      if(MATCH_IDS.indexOf(m) < 0) return;
+      if(!(i >= 0 && i < 12)) return;
+      if(d.choice !== 'a' && d.choice !== 'b' && d.choice !== 'c') return;
+      if('abc'.indexOf(d.choice) >= SIZE_OF[m]) return;
+      if(!state.votingOpen) return;
+      state.votes[m] = state.votes[m] || {};
+      state.votes[m][i] = { choice:d.choice, at:Number(d.at) || Date.now() };
+      state.rev = (Number(state.rev) || 1) + 1;
+      save();
+      renderVote();
+      renderBracket();
+    }
+    if(d.type === 'tourney-hello'){ push(); }
+  });
+
+  /* 表示用の復帰検知 */
+  function lampCheck(){
+    /* 表示用ランプは削除済み */
+  }
+  setInterval(lampCheck, 1000);
+  lampCheck();
+
+  /* 票の取り込み（表示用が直接保存した分） */
+  setInterval(function(){
+    var s = readStore();
+    if(!s) return;
+    if((Number(s.epoch) || 0) < (Number(state.epoch) || 0)) return;
+    var merged = mergeVotes(state.votes, normalizeVotes(s.votes));
+    if(JSON.stringify(merged) !== JSON.stringify(state.votes)){
+      state.votes = merged;
+      renderVote();
+      renderBracket();
+    }
+  }, 700);
+
+  /* ---------- 投票進捗（全教室の投票状況） ---------- */
+  function renderVoteProg(){
+    var box = document.getElementById('voteProg');
+    if(!box) return;
+    var m = (state.voteMatch && state.voteMatch !== 'auto') ? state.voteMatch : activeVoteMatch();
+    var bucket = (m && state.votes[m]) ? state.votes[m] : {};
+    var total = 0, voted = 0, cells = '';
+    for(var i = 0; i < state.players.length; i++){
+      total++;
+      var has = !!(bucket && bucket[i] != null);
+      if(has) voted++;
+      cells += '<span class="' + (has ? 'v' : '') + '">' + esc(playerName(i)) + (has ? ' ✓' : '') + '</span>';
+    }
+    var label = m ? (LABEL[m] || m) : '対戦カード待ち';
+    box.innerHTML = '<div style="grid-column:1/-1;font-size:11.5px;font-weight:900;color:' + (voted === total && total > 0 ? 'var(--ok)' : 'var(--ink2)') + '">' +
+      esc(label) + '　' + voted + ' ／ ' + total + ' 教室が投票済み' +
+      (voted === total && total > 0 ? '　✅ 全教室投票完了' : '　（未投票 ' + (total - voted) + '教室）') + '</div>' + cells;
+  }
+
+  /* ---------- すべて初期化（リセット） ---------- */
+  document.getElementById('btnResetAll').addEventListener('click', function(){
+    if(!window.confirm('すべて初期化します。組み分け・勝敗・票・お題・教室発表・発表状態がすべて初期値に戻ります。よろしいですか？')) return;
+    state.players = NAMES_DEFAULT.slice();
+    state.winners = blankWinners();
+    state.votes = {};
+    state.topic = '';
+    state.votingOpen = false;
+    state.voteMatch = 'auto';
+    state.voteEndsAt = 0;
+    state.drum = null;
+    state.roomAnn = { revealed:false, endsAt:0 };
+    state.present = { order: NAMES_DEFAULT.slice(), idx:0, active:false };
+    state.epoch = (Number(state.epoch) || 0) + 1;
+    state.rev = 1;
+    commit();
+    flashAdmin('すべて初期化しました。表示用も自動で初期状態（全「？？」・空の対戦表）に戻ります。');
+  });
+
+  /* ==== 追加機能：お題をすぐ追加・書き出し・読み込み ==== */
+  var addInput = document.getElementById('addTopicInput');
+  function addTopic(){
+    var v = (addInput.value || '').trim();
+    if(!v){ flashAdmin('お題を入力してください。'); return; }
+    if(state.pool.indexOf(v) >= 0){ flashAdmin('同じお題がすでにリストに入っています。'); return; }
+    state.pool.push(v);
+    state.rev = (Number(state.rev) || 1) + 1;
+    commit();
+    addInput.value = '';
+    flashAdmin('お題を追加して保存しました（合計 ' + state.pool.length + '件）。次回も使えます。');
+  }
+  document.getElementById('btnAddTopic').addEventListener('click', addTopic);
+  addInput.addEventListener('keydown', function(e){ if(e.key === 'Enter') addTopic(); });
+
+  document.getElementById('btnExport').addEventListener('click', function(){
+    try{
+      var blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+      var el = document.createElement('a');
+      el.href = URL.createObjectURL(blob);
+      el.download = 'tournament-data.json';
+      document.body.appendChild(el); el.click(); el.remove();
+      flashAdmin('データ（お題・対戦結果・組み分け）を書き出しました。');
+    }catch(e){ flashAdmin('書き出しに失敗しました。'); }
+  });
+
+  document.getElementById('btnExportResult').addEventListener('click', function(){
+    try{
+      var rows = [['対戦','出場教室','得票数','結果']];
+      MATCH_IDS.forEach(function(m){
+        var t = tallyOf(m), w = winnerOf(m);
+        for(var i = 0; i < SIZE_OF[m]; i++){
+          var p = playerOf(m, i), letter = 'abc'[i];
+          var nm = (p === null ? '未定' : playerName(p));
+          var c = t.counts[letter] || 0;
+          var res = w ? (w === letter ? '勝ち上がり' : '敗退') : '未決着';
+          rows.push([LABEL[m] || m, nm, c, res]);
+        }
+        rows.push([LABEL[m] || m, '（合計）', t.total, '']);
+      });
+      var ch = winnerOf('r3a'), champ = '未決着';
+      if(ch){ var cp = playerOf('r3a', 'abc'.indexOf(ch)); champ = (cp === null ? '未定' : playerName(cp)); }
+      rows.push(['優勝', '', champ]);
+      var csv = '\uFEFF' + rows.map(function(r){
+        return r.map(function(c){ return '"' + String(c).replace(/"/g, '""') + '"'; }).join(',');
+      }).join('\r\n');
+      var blob = new Blob([csv], { type:'text/csv' });
+      var el = document.createElement('a');
+      el.href = URL.createObjectURL(blob);
+      el.download = 'tournament-results.csv';
+      document.body.appendChild(el); el.click(); el.remove();
+      flashAdmin('トーナメント結果（CSV）を書き出しました。');
+    }catch(e){ flashAdmin('結果の書き出しに失敗しました。'); }
+  });
+
+  var fvu = document.getElementById('finalVideoUrl');
+  if(fvu){
+    fvu.value = state.finalVideoUrl || 'final-video.mp4';
+    fvu.addEventListener('change', function(){
+      state.finalVideoUrl = fvu.value.trim() || 'final-video.mp4';
+      commit();
+      flashAdmin('決勝動画のURLを保存しました。');
+    });
+  }
+
+  var fileIn = document.getElementById('importFile');
+  document.getElementById('btnImportFile').addEventListener('click', function(){ fileIn.click(); });
+  fileIn.addEventListener('change', function(){
+    var f = fileIn.files && fileIn.files[0];
+    if(!f) return;
+    var r = new FileReader();
+    r.onload = function(){
+      try{
+        var dd = JSON.parse(r.result);
+        if(Array.isArray(dd.pool)){
+          dd.pool.forEach(function(x){ x = String(x == null ? '' : x).trim(); if(x && state.pool.indexOf(x) < 0) state.pool.push(x); });
+        }
+        if(Array.isArray(dd.players) && dd.players.length === 12) state.players = dd.players.map(function(x){ return String(x == null ? '' : x); });
+        if(dd.winners && typeof dd.winners === 'object'){
+          MATCH_IDS.forEach(function(mm){
+            var v = dd.winners[mm];
+            if((v === 'a' || v === 'b' || v === 'c') && 'abc'.indexOf(v) < SIZE_OF[mm]) state.winners[mm] = v;
+          });
+        }
+        if(typeof dd.topic === 'string' && dd.topic.trim() !== '') state.topic = dd.topic;
+        if(dd.votes && typeof dd.votes === 'object') state.votes = mergeVotes(state.votes, normalizeVotes(dd.votes));
+        state.rev = (Number(state.rev) || 1) + 1;
+        commit();
+        flashAdmin('データを読み込みました（お題は追加入力で統合）。');
+      }catch(err){ flashAdmin('読み込みに失敗しました。書き出したJSONファイルを選んでください。'); }
+      fileIn.value = '';
+    };
+    r.readAsText(f);
+  });
+
+  /* ==== ほかの管理タブとの同期（revが新しい方を採用） ==== */
+  window.addEventListener('storage', function(e){
+    if(e.key !== KEY || !e.newValue) return;
+    try{
+      var n = normalize(JSON.parse(e.newValue));
+      var rE2 = Number(n.epoch) || 0, lE2 = Number(state.epoch) || 0;
+      if(rE2 < lE2) return;
+      if(rE2 > lE2){ state = n; render(); return; }
+      if((Number(n.rev) || 0) <= (Number(state.rev) || 0)){
+        var mv = mergeVotes(state.votes, n.votes);
+        if(JSON.stringify(mv) !== JSON.stringify(state.votes)){ state.votes = mv; renderVote(); renderBracket(); renderVoteProg(); }
+        return;
+      }
+      n.votes = mergeVotes(state.votes, n.votes);
+      state = n;
+      render();
+    }catch(err){}
+  });
+
+  /* ==== ヘッダー時計 ==== */
+  (function(){
+    var el = document.getElementById('hdrClock');
+    if(!el) return;
+    function tick(){
+      var d = new Date();
+      var z = function(n){ return ('0' + n).slice(-2); };
+      el.textContent = d.getFullYear() + '/' + (d.getMonth() + 1) + '/' + d.getDate() + ' ' +
+        z(d.getHours()) + ':' + z(d.getMinutes()) + ':' + z(d.getSeconds());
+    }
+    tick();
+    setInterval(tick, 1000);
+  })();
+
+  render();
+  window.addEventListener('resize', drawLines);
+  setTimeout(drawLines, 120);
+  setTimeout(drawLines, 500);
+  if(window.ResizeObserver){
+    try{ new ResizeObserver(function(){ drawLines(); }).observe(document.getElementById('brwrap')); }catch(e){}
+  }
+})();
+</script>
+
+<style>
+  #confirmModal{position:fixed;inset:0;z-index:70;display:none;align-items:center;justify-content:center}
+  #confirmModal .cm-back{position:absolute;inset:0;background:rgba(15,23,42,.45)}
+  #confirmModal .cm-card{position:relative;z-index:1;background:#fff;border:1px solid var(--line);
+    border-radius:14px;padding:20px 22px 18px;width:min(92vw,430px);box-shadow:0 20px 50px rgba(15,23,42,.28)}
+  #confirmModal .cm-t{font-size:11px;font-weight:900;letter-spacing:.14em;color:var(--accent);margin-bottom:8px}
+  #confirmModal .cm-msg{font-size:16px;font-weight:800;color:var(--ink);line-height:1.5}
+  #confirmModal .cm-note{margin-top:8px;font-size:12.5px;font-weight:700;color:#b34700}
+  #confirmModal .cm-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+</style>
+<div id="confirmModal" style="display:none">
+  <div class="cm-back"></div>
+  <div class="cm-card" role="dialog" aria-modal="true">
+    <div class="cm-t">勝ち上がりの確認</div>
+    <div class="cm-msg" id="cmMsg"></div>
+    <div class="cm-note" id="cmNote"></div>
+    <div class="cm-btns">
+      <button class="btn ghost" id="cmNo" type="button">キャンセル</button>
+      <button class="btn primary" id="cmYes" type="button">はい（実行）</button>
+    </div>
+  </div>
+</div>
+
+<div id="gate">
+  <div class="gate-card">
+    <div class="gate-t">管理用パスワード</div>
+    <div class="gate-s">管理用をひらくにはパスワードが必要です</div>
+    <input id="gatePass" type="password" placeholder="パスワード" autocomplete="off">
+    <button class="gate-btn" id="gateGo" type="button">ロック解除</button>
+    <div id="gateMsg"></div>
+  </div>
+</div>
+<script>
+(function(){
+  'use strict';
+  var PASS_KEY = 'tourney_gate_pass', UNLOCK_KEY = 'tourney_gate_ok';
+  function ph(s){
+    var x = 5381; s = String(s);
+    for(var i = 0; i < s.length; i++){ x = ((x << 5) + x + s.charCodeAt(i)) >>> 0; }
+    return x.toString(16);
+  }
+  window.__ph = ph;
+  var gate = document.getElementById('gate');
+  function unlocked(){
+    try{ return sessionStorage.getItem(UNLOCK_KEY) === '1'; }catch(e){ return false; }
+  }
+  function tryUnlock(){
+    var v = document.getElementById('gatePass').value || '';
+    var stored = null;
+    try{ stored = localStorage.getItem(PASS_KEY); }catch(e){}
+    if(v && ph(v) === (stored || ph('osaka'))){
+      try{ sessionStorage.setItem(UNLOCK_KEY, '1'); }catch(e){}
+      gate.style.display = 'none';
+      document.getElementById('gateMsg').textContent = '';
+    }else{
+      document.getElementById('gateMsg').textContent = 'パスワードが違います。';
+      try{ document.getElementById('gatePass').select(); }catch(e){}
+    }
+  }
+  document.getElementById('gateGo').addEventListener('click', tryUnlock);
+  document.getElementById('gatePass').addEventListener('keydown', function(e){ if(e.key === 'Enter') tryUnlock(); });
+  if(!unlocked()){
+    gate.style.display = 'flex';
+    setTimeout(function(){ try{ document.getElementById('gatePass').focus(); }catch(e){} }, 60);
+  }
+})();
+</script>
+
+</body>
+</html>
