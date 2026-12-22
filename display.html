@@ -472,7 +472,7 @@
         var ch = (rec && typeof rec === 'object') ? rec.choice : rec;
         if(ch !== 'a' && ch !== 'b' && ch !== 'c') return;
         if('abc'.indexOf(ch) >= SIZE_OF[m]) return;
-        bucket[i] = { choice: ch, at: (rec && rec.at) ? Number(rec.at) : 0 };
+        bucket[i] = { choice: ch, at: (rec && rec.at) ? Number(rec.at) : 0, token: (rec && rec.token) ? String(rec.token) : '' };
       });
       out[m] = bucket;
     });
@@ -582,7 +582,7 @@
     if(voter === null || !m) return null;
     var b = (state.votes && state.votes[m]) || {};
     var rec = b[voter];
-    return rec ? rec.choice : null;
+    return (rec && rec.token === myToken) ? rec.choice : null;
   }
   function voteExpired(){
     return !!(state.votingOpen && state.voteEndsAt && Date.now() > state.voteEndsAt);
@@ -626,7 +626,7 @@
 
     if(lockI !== null){
       var rec = lockMatch && state.votes[lockMatch] && state.votes[lockMatch][lockI];
-      if(!rec || lockMatch !== m){ lockI = null; lockMatch = null; }
+      if(!rec || lockMatch !== m || rec.token !== myToken){ lockI = null; lockMatch = null; }
     }
     var locked = (lockI !== null);
 
@@ -910,18 +910,31 @@
       flash('先に「あなたの教室」をえらんでください。', 'warn');
       return;
     }
+    var regsV = state.registrations || {};
+    var nmV = baseName(voter);
+    if(regsV[nmV] && regsV[nmV].token && regsV[nmV].token !== myToken){
+      flash('この教室は他の端末が選択しています。', 'warn');
+      return;
+    }
+    var bucketV = state.votes[m] || {};
+    for(var kk in bucketV){
+      if(bucketV[kk] && bucketV[kk].token === myToken && Number(kk) !== voter){
+        flash('この端末は既にこの対戦に投票済みです。教室を変えての投票はできません。', 'warn');
+        return;
+      }
+    }
     var now = Date.now();
     state.votes[m] = state.votes[m] || {};
     var before = state.votes[m][voter] ? state.votes[m][voter].choice : null;
-    state.votes[m][voter] = { choice:side, at:now };
+    state.votes[m][voter] = { choice:side, at:now, token:myToken };
 
     try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
     try{
       if(window.opener && !window.opener.closed){
-        window.opener.postMessage({ type:'tourney-vote', matchId:m, voter:voter, choice:side, at:now }, '*');
+        window.opener.postMessage({ type:'tourney-vote', matchId:m, voter:voter, choice:side, at:now, token:myToken }, '*');
       }
     }catch(e){}
-    bcMsg({ type:'tourney-vote', matchId:m, voter:voter, choice:side, at:now });
+    bcMsg({ type:'tourney-vote', matchId:m, voter:voter, choice:side, at:now, token:myToken });
     try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
     cloudPush();
 
