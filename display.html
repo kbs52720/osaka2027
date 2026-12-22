@@ -199,6 +199,12 @@
   .fr-close{margin-top:10px;align-self:center;font:inherit;font-size:13px;font-weight:900;border:1px solid #c9d0da;
     background:#fff;border-radius:10px;padding:9px 30px;cursor:pointer}
   .fr-close:hover{border-color:#8a93a5}
+  .reg-notice{display:none;margin-top:8px;font-size:12px;font-weight:900;color:#b4540a;
+    background:#fdf1e2;border:1px solid #efc896;border-radius:10px;padding:9px 14px}
+  .reg-notice.show{display:block}
+  .rel-room{display:none;margin-top:8px;font:inherit;font-size:11px;font-weight:900;color:#79818f;
+    background:#fff;border:1px solid #c9d0da;border-radius:999px;padding:5px 14px;cursor:pointer}
+  .rel-room:hover{color:#3d434e;border-color:#8a93a5}
   /* ---------- 決勝結果発表動画 ---------- */
   .vidwrap{position:fixed;inset:0;z-index:400;display:none;align-items:center;justify-content:center;
     background:rgba(8,10,18,.97)}
@@ -252,6 +258,8 @@
         <span class="s" id="voterLabel">未選択</span>
       </div>
       <div class="cls-grid" id="clsGrid"></div>
+      <div class="reg-notice" id="regNotice">同じ教室を選択している人がいます。別の教室を選ぶか、選択をやめてください。</div>
+      <button type="button" class="rel-room" id="btnRelRoom">教室の選択をやめる</button>
       <p class="vote-hint">教室をえらんでから、投票したい教室を押してください。一度投票すると、この画面では教室を変更できません（次の対戦の開始とともに選び直せます）。同じ教室は1試合につき1回です。</p>
     </div>
   </section>
@@ -637,7 +645,7 @@
       var nm = baseName(i);
       var taken = ra.revealed && regsL[nm] && regsL[nm].token && regsL[nm].token !== myToken;
       var cls = 'cls' + (voter === i ? ' sel' : '') + (bucket[i] ? ' voted' : '') + (taken ? ' taken' : '');
-      return '<button type="button" class="' + cls + '" data-i="' + i + '"' + (taken ? ' disabled' : '') + '>' +
+      return '<button type="button" class="' + cls + '" data-i="' + i + '">' +
         esc(playerName(i)) + (taken ? '<span class="taken-tag">選択済み</span>' : '') + '</button>';
     }
     if(!ra.revealed){
@@ -652,6 +660,8 @@
       voterLabel.textContent = voter === null ? '未選択'
         : playerName(voter) + (locked ? '（投票済み・変更不可）' : '');
     }
+    var relBtn = document.getElementById('btnRelRoom');
+    if(relBtn) relBtn.style.display = (ra.revealed && myRoom && !locked) ? '' : 'none';
 
     if(!m){
       nameEl.textContent = '対戦カード待ち';
@@ -935,10 +945,13 @@
       var regsC = state.registrations || (state.registrations = {});
       var nmC = baseName(Number(b.dataset.i));
       if(regsC[nmC] && regsC[nmC].token && regsC[nmC].token !== myToken){
-        flash('「' + nmC + '」は他の端末が既に選択しています。別の教室を選んでください。', 'warn');
+        setRegNotice(true);
+        flash('同じ教室を選択している人がいます。別の教室を選んでください。', 'warn');
         return;
       }
       if(!regsC[nmC] || !regsC[nmC].token){
+        releaseMyRooms(nmC);
+        setRegNotice(false);
         regsC[nmC] = { token: myToken, at: Date.now() };
         try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e2){}
         cloudPush();
@@ -969,6 +982,15 @@
     var b = e.target.closest ? e.target.closest('.vp') : null;
     if(!b) return;
     castVote(b.dataset.side);
+  });
+
+  document.getElementById('btnRelRoom').addEventListener('click', function(){
+    releaseMyRooms(null);
+    myRoom = null; voter = null; choice = null;
+    try{ localStorage.removeItem(ROOM_KEY); }catch(e){}
+    setRegNotice(false);
+    renderVote();
+    flash('教室の選択をやめました。あらためて選んでください。', 'ok');
   });
 
   /* ---------- 決勝：動画自動再生 → 1〜3位＋得票数を自動表示 ---------- */
@@ -1078,7 +1100,25 @@
     }
     return t;
   })();
+  function setRegNotice(on){
+    var el = document.getElementById('regNotice');
+    if(el) el.className = 'reg-notice' + (on ? ' show' : '');
+  }
+  function releaseMyRooms(keepName){
+    var regs = state.registrations || (state.registrations = {});
+    var changed = false;
+    Object.keys(regs).forEach(function(nm){
+      if(nm === keepName) return;
+      if(regs[nm] && regs[nm].token === myToken){ delete regs[nm]; changed = true; }
+    });
+    if(changed){
+      try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e){}
+      cloudPush();
+    }
+    return changed;
+  }
   function checkRegConflict(){
+    releaseMyRooms(myRoom);
     var regs = state.registrations || {};
     if(myRoom && regs[myRoom] && regs[myRoom].token && regs[myRoom].token !== myToken){
       flash('「' + myRoom + '」は他の端末が選択したため、この端末の選択を解除しました。', 'warn');
