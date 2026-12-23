@@ -278,14 +278,20 @@
     try{ window.dispatchEvent(new MessageEvent('message', { data: e.data })); }catch(err){}
   };
 
-  /* ▼▼ Firebaseの設定（Realtime Database） ▼▼ */
+  /* ▼▼ Firebaseの設定（Realtime Database） ▼▼
+     データ構造（2026/12 再設計）:
+       tourney/board … 管理用だけが書く公開状態（票データは含まない。表示用はこれを受信）
+       tourney/rooms … 教室の選択状況（表示用が書き込み、全員が参照）
+       tourney/votes … 各教室の票（表示用は書き込みのみ。集約は管理用だけが読み取る）
+     複数の管理用端末でも board の epoch/rev が新しい方を優先して同期します。 */
   var FB_CFG = {
     apiKey: "AIzaSyADFpRpjK5UA-hJr59_Jck9M2mw82A6GYI",
     authDomain: "tournament-9ba9b.firebaseapp.com",
     databaseURL: "https://tournament-9ba9b-default-rtdb.firebaseio.com",
     projectId: "tournament-9ba9b"
   };
-  var CLOUD = { mode:'off', ref:null, busy:false, ready:false, pending:false };
+  var CLOUD = { mode:'off', ready:false, boardRef:null, roomsRef:null, votesRef:null };
+  var boardESeen = 0, roomsLoaded = false, votesLoaded = false;
   function setCloudStatus(txt, kind){
     try{
       var b = document.getElementById('cloudStatus');
@@ -297,6 +303,20 @@
     }catch(e){}
   }
   function cloudAfter(){ try{ render(); }catch(e){} }
+  function applyVotes(v){
+    try{
+      state.votes = normalizeVotes(v || {});
+      votesLoaded = true;
+      cloudAfter();
+    }catch(e){}
+  }
+  function applyRoomsA(v){
+    try{
+      state.registrations = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+      roomsLoaded = true;
+      cloudAfter();
+    }catch(e){}
+  }
   function cloudPull(remote){
     try{
       var v = (typeof remote === 'string') ? JSON.parse(remote) : remote;
@@ -304,34 +324,28 @@
       var n = normalize(v);
       if(!n) return;
       var rE = Number(n.epoch) || 0, lE = Number(state.epoch) || 0;
-      if(rE < lE){ cloudPush(); return; }
       var rRev = Number(n.rev) || 0, lRev = Number(state.rev) || 0;
-      if(rE > lE){
+      boardESeen = Math.max(boardESeen, rE);
+      if(rE > lE || (rE === lE && rRev > lRev)){
+        var votes = state.votes, regs = state.registrations;
         state = n;
+        state.votes = votes;
+        state.registrations = regs;
         cloudAfter();
-        cloudPush();
-      }else if(rRev > lRev){
-        n.votes = mergeVotes(state.votes, n.votes);
-        state = n;
-        cloudAfter();
-      }else{
-        var mv = mergeVotes(state.votes, n.votes);
-        if(JSON.stringify(mv) !== JSON.stringify(state.votes)){
-          state.votes = mv;
-          state.rev = (Number(state.rev) || 1) + 1;
-          cloudAfter();
-          cloudPush();
-        }
       }
     }catch(e){}
   }
   function cloudPush(){
-    if(!CLOUD.ready){ CLOUD.pending = true; return; }
-    if(CLOUD.mode === 'fb' && CLOUD.ref){
-      try{ CLOUD.ref.set(JSON.stringify(state)); }catch(e){}
-    }else if(CLOUD.mode === 'api'){
-      try{ fetch('/api/state', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(state) }); }catch(e){}
-    }
+    if(!CLOUD.ready || CLOUD.mode !== 'fb' || !CLOUD.boardRef) return;
+    try{
+      if(boardESeen > (Number(state.epoch) || 0)) return; /* 他管理者の新しいboardを壊さない */
+      var b = {};
+      ['players','winners','topic','pool','voteMatch','votingOpen','voteMins','voteEndsAt',
+       'drum','roomAnn','present','epoch','rev','finalShow'].forEach(function(k){ b[k] = state[k]; });
+      CLOUD.boardRef.set(JSON.stringify(b));
+      if(roomsLoaded) CLOUD.roomsRef.set(state.registrations || {});
+      if(votesLoaded && !Object.keys(state.votes || {}).length) CLOUD.votesRef.remove();
+    }catch(e){}
   }
   function fbReady(){
     setCloudStatus('Firebaseに接続中…', '');
@@ -358,21 +372,25 @@
       var n = 0;
       function fail(){
         CLOUD.mode = 'off';
+        CLOUD.ready = true;
         setCloudStatus('Firebase接続エラー（DB作成・ルール設定を確認）', 'err');
-        apiProbe();
       }
       function done(){
         if(++n < 2) return;
         try{
           firebase.initializeApp(FB_CFG);
-          CLOUD.ref = firebase.database().ref('tourney/state');
-          CLOUD.ref.on('value', function(snap){
-            CLOUD.mode = 'fb';
-            setCloudStatus('Firebase接続中（全端末リアルタイム）', 'ok');
+          CLOUD.mode = 'fb';
+          CLOUD.boardRef = firebase.database().ref('tourney/board');
+          CLOUD.roomsRef = firebase.database().ref('tourney/rooms');
+          CLOUD.votesRef = firebase.database().ref('tourney/votes');
+          CLOUD.boardRef.on('value', function(snap){
             var v = snap.val();
             if(v){ cloudPull(v); }
-            else{ CLOUD.ready = true; if(CLOUD.pending) cloudPush(); }
+            else{ CLOUD.ready = true; cloudPush(); }
           }, function(){ fail(); });
+          CLOUD.votesRef.on('value', function(snap){ applyVotes(snap.val()); }, function(){});
+          CLOUD.roomsRef.on('value', function(snap){ applyRoomsA(snap.val()); }, function(){});
+          try{ firebase.database().ref('tourney/state').remove(); }catch(e){} /* 旧形式の票入りデータを削除 */
         }catch(e){ fail(); }
       }
       a.onload = done; f.onload = done;
@@ -381,32 +399,11 @@
     }
     probeNext();
   }
-  function apiProbe(){
-    try{
-      fetch('/api/state').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
-        if(j){
-          CLOUD.mode = 'api';
-          setCloudStatus('サーバー同期オン', 'ok');
-          if(!j.empty){ cloudPull(j); }
-          else{ CLOUD.ready = true; if(CLOUD.pending) cloudPush(); }
-        }else{
-          CLOUD.ready = true; if(CLOUD.pending) cloudPush();
-        }
-      }).catch(function(){ CLOUD.ready = true; if(CLOUD.pending) cloudPush(); });
-    }catch(e){}
-  }
   (function(){
     fbReady();
   })();
-  setTimeout(function(){ if(!CLOUD.ready){ CLOUD.ready = true; if(CLOUD.pending) cloudPush(); } }, 4000);
-  setInterval(function(){
-    if(CLOUD.mode !== 'api' || CLOUD.busy) return;
-    CLOUD.busy = true;
-    fetch('/api/state').then(function(r){ return r.ok ? r.json() : null; }).then(function(j){
-      if(j && !j.empty) cloudPull(j);
-      CLOUD.busy = false;
-    }).catch(function(){ CLOUD.busy = false; });
-  }, 2500);
+  setTimeout(function(){ if(!CLOUD.ready){ CLOUD.ready = true; cloudPush(); } }, 4000);
+
 
 
 
