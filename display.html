@@ -80,6 +80,11 @@
   .vote-flash.show{display:block}
   .vote-flash.ok{background:#eefaf4;border-color:#c6e9d8;color:#137a4c}
   .vote-flash.warn{background:#fff8ec;border-color:#f2ddab;color:#8a6114}
+  .vote-step{border:1px solid #dde3ea;border-radius:10px;padding:10px 12px;margin-top:10px;background:#fbfcfe}
+  .vote-step-title{font-size:12px;font-weight:800;color:#5a6472;margin:2px 0 0}
+  .vote-start-btn{display:block;width:100%;margin-top:10px;padding:12px;font:inherit;font-size:16px;font-weight:800;color:#fff;background:var(--accent);border:none;border-radius:10px;cursor:pointer}
+  .vote-start-btn:disabled{background:#c9d2dd;color:#67717e;cursor:not-allowed}
+  .vp.dim{opacity:.45}
 
   .vote-side{padding:8px 16px 9px;border-left:1px solid var(--line);background:#fcfcfd;min-width:0}
   @media(max-width:980px){.vote-side{border-left:none;border-top:1px solid var(--line)}}
@@ -255,7 +260,7 @@
     <div class="hdr-room">
       <span class="hdr-room-label">教室</span>
       <span class="hdr-room-name" id="hdrRoom">未選択</span>
-      <button type="button" class="reset-room" id="btnResetRoom">ログアウト</button>
+      <button type="button" class="reset-room" id="btnResetRoom">選択解除</button>
       <span class="reg-notice hdr" id="regNotice">複数の端末でアクセスしています。リセットすると選択している教室情報を消せます。</span>
     </div>
   </header>
@@ -283,21 +288,23 @@
       </div>
       <div class="vote-vs" id="voteVs"></div>
       <div class="vote-flash" id="voteFlash"></div>
+      <div class="vote-step" id="voteStepRoom">
+        <div class="vote-step-title">① 自分の教室を選択</div>
+        <div class="room-pick-sub" id="voteStepRoomSub" style="padding:4px 0 6px">自分の教室のボタンを押して選択してください。</div>
+        <div class="lg-grid" id="voteRoomGrid"></div>
+      </div>
+      <button type="button" class="vote-start-btn" id="btnVoteStart" style="display:none">投票する</button>
     </div>
 </div>
   </section>
 
-  <div class="room-pick" id="loginOv" role="dialog" aria-label="ログイン">
+  <div class="room-pick" id="confirmOv" role="dialog" aria-label="投票確認">
     <div class="room-pick-card">
-      <div class="room-pick-title">教室を選択してください</div>
-      <div class="room-pick-sub">自分の教室のボタンを押すだけでログインできます。</div>
-      <div class="lg-grid" id="loginGrid"></div>
-      <div class="reg-notice" id="loginErr"></div>
-      <button type="button" class="exit-btn" id="btnLoginManual" style="margin-top:10px">IDを手動入力する</button>
-      <div id="loginManual" style="display:none">
-        <input class="login-in" id="loginId" type="text" placeholder="教室名（例：梅田）" autocomplete="username">
-        <input class="login-in" id="loginPw" type="password" placeholder="パスワード" autocomplete="current-password">
-        <button type="button" class="exit-btn" id="btnLogin" style="display:block;width:100%;margin-top:12px">ログイン</button>
+      <div class="room-pick-title">投票確認</div>
+      <div class="room-pick-sub" id="confirmText" style="text-align:left"></div>
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button type="button" class="exit-btn" id="btnConfirmCancel" style="flex:1">やめる</button>
+        <button type="button" class="exit-btn" id="btnConfirmOk" style="flex:1;background:#137a4c;color:#fff;border-color:#137a4c">決定する</button>
       </div>
     </div>
   </div>
@@ -415,7 +422,7 @@
   }
   function cloudPush(){ /* 表示用は公開状態を書きません（管理用だけが書きます） */ }
   function fbReady(){
-    setCloudStatus('ログインすると接続します（教室のボタンを押してください）', '');
+    setCloudStatus('Firebaseに接続中…', '');
     var urls = [
       FB_CFG.databaseURL,
       String(FB_CFG.databaseURL).replace('default-rtdb.firebaseio.com', 'default-rtdb.asia-southeast1.firebasedatabase.app')
@@ -436,8 +443,6 @@
       a.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
       var f = document.createElement('script');
       f.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js';
-      var g = document.createElement('script');
-      g.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js';
       var n = 0;
       var retried = false;
       function fail(why){
@@ -445,28 +450,19 @@
         CLOUD.mode = 'off';
         CLOUD.ready = true;
         setCloudStatus('Firebase接続エラー(' + (why || '理由不明') + ')', 'err');
-        try{ loginOvShow(true); showLoginErr('Firebaseに接続できません。通信環境をご確認ください。（' + (why || '') + '）'); }catch(e){}
       }
       function done(){
-        if(++n < 3) return;
+        if(++n < 2) return;
         try{
           firebase.initializeApp(FB_CFG);
           CLOUD.mode = 'fb';
-          try{
-            firebase.auth().onAuthStateChanged(function(u){
-              CLOUD.authKnown = true;
-              CLOUD.authed = !!u;
-              if(u){ applyAuthUser(u); attachCloudRefs(); }
-              else{ loginOvShow(true); }
-            });
-          }catch(e2){ fail('認証監視:' + (e2 && e2.message || e2)); }
+          try{ attachCloudRefs(); }catch(e2){ fail('参照:' + (e2 && e2.message || e2)); }
         }catch(e){ fail('初期化:' + (e && e.message || e)); }
       }
-      a.onload = done; f.onload = done; g.onload = done;
+      a.onload = done; f.onload = done;
       a.onerror = function(){ fail('スクリプト読込失敗(app)'); };
       f.onerror = function(){ fail('スクリプト読込失敗(database)'); };
-      g.onerror = function(){ fail('スクリプト読込失敗(auth)'); };
-      document.head.appendChild(a); document.head.appendChild(f); document.head.appendChild(g);
+      document.head.appendChild(a); document.head.appendChild(f);
     }
     probeNext();
   }
@@ -564,6 +560,7 @@
   var state = normalize(readHash() || readStore());
   var voter = null;
   var choice = null;
+  var voteArmed = false, pendingSide = null, lastArmedMatch = null;
 
   /* ---------- 勝ち上がり ---------- */
   function winnerOf(m){ return state.winners[m] || null; }
@@ -662,6 +659,9 @@
     if(!grid || !voterLabel){ /* 教室グリッドは廃止：ヘッダー表示のみ */ }
     var expired = voteExpired();
     var open = !!state.votingOpen && !!m && !expired;
+    if(lastArmedMatch !== m){ lastArmedMatch = m; voteArmed = false; }
+    if(!state.votingOpen || expired) voteArmed = false;
+    var authed = !!myRoom;
 
     if(lockI !== null){
       var rec = lockMatch && myVotes[lockMatch];
@@ -700,6 +700,21 @@
     var relBtn = document.getElementById('btnRelRoom');
     if(relBtn) relBtn.style.display = 'none';
 
+    var stepRoom = document.getElementById('voteStepRoom');
+    var btnStart = document.getElementById('btnVoteStart');
+    var mineNow = m ? myVote(m) : null;
+    if(stepRoom){ stepRoom.style.display = authed ? 'none' : ''; }
+    if(btnStart){
+      if(!authed){ btnStart.style.display = 'none'; }
+      else{
+        btnStart.style.display = '';
+        var canVote = !!m && state.votingOpen && !expired && !mineNow;
+        btnStart.disabled = !canVote || voteArmed;
+        btnStart.textContent = mineNow ? '投票済み ✓（1教室1回）'
+          : (!m || !state.votingOpen || expired) ? '投票する（受付前）'
+          : (voteArmed ? '下から投票先の教室を選んでください' : '投票する');
+      }
+    }
     if(!m){
       nameEl.textContent = '対戦カード待ち';
       vs.innerHTML = '<div class="vote-closed-note">対戦カードが決まると投票できます。</div>';
@@ -945,7 +960,7 @@
       return;
     }
     if(voter === null){
-      flash('先に教室ログインをしてください。', 'warn');
+      flash('先に自分の教室を選択してください。', 'warn');
       return;
     }
     var regsV = state.registrations || {};
@@ -959,6 +974,12 @@
       flash('この端末は既にこの対戦に投票済みです。教室を変えての投票はできません。', 'warn');
       return;
     }
+    if(myVote(m)){
+      flash('この教室は既に投票済みです（1教室1回・変更できません）。', 'warn');
+      voteArmed = false;
+      renderVote();
+      return;
+    }
     var now = Date.now();
     var before = myVote(m);
     var rec = { choice: side, at: now, room: voter, token: myToken };
@@ -970,39 +991,51 @@
 
     choice = side;
     lockMatch = m; lockI = voter;
-    if(before === side){
-      flash(playerName(voter) + ' はこの教室に投票済みです。', 'warn');
-    }else if(before){
-      flash(playerName(voter) + ' の票を入れ替えました。', 'ok');
-    }else{
-      flash(playerName(voter) + ' として投票しました。', 'ok');
-    }
+    flash(playerName(voter) + ' として投票しました。（1教室1回）', 'ok');
     render();
   }
 
     document.getElementById('voteVs').addEventListener('click', function(e){
     var b = e.target.closest ? e.target.closest('.vp') : null;
     if(!b) return;
-    castVote(b.dataset.side);
+    var mNow = activeVoteMatch();
+    if(mNow && myVote(mNow)){ flash('この教室は投票済みです（1教室1回）。', 'warn'); return; }
+    if(!myRoom){ flash('先に自分の教室を選択してください。', 'warn'); return; }
+    if(!voteArmed){ flash('先に「投票する」ボタンを押してください。', 'warn'); return; }
+    if(!mNow) return;
+    pendingSide = b.dataset.side;
+    var p = playerOf(mNow, 'abc'.indexOf(pendingSide));
+    var ct = document.getElementById('confirmText');
+    if(ct) ct.textContent = '「' + (p === null ? '未定' : playerName(p)) + '」に投票します。よろしいですか？（投票は1教室1回です）';
+    var ov = document.getElementById('confirmOv');
+    if(ov) ov.className = 'room-pick show';
+  });
+  var vsBtn = document.getElementById('btnVoteStart');
+  if(vsBtn) vsBtn.addEventListener('click', function(){
+    voteArmed = true;
+    try{ renderVote(); }catch(e){}
+    flash('投票先の教室を選んでください。', 'ok');
+  });
+  var cOk = document.getElementById('btnConfirmOk');
+  if(cOk) cOk.addEventListener('click', function(){
+    var ov = document.getElementById('confirmOv');
+    if(ov) ov.className = 'room-pick';
+    var side = pendingSide; pendingSide = null; voteArmed = false;
+    if(side) castVote(side);
+  });
+  var cNo = document.getElementById('btnConfirmCancel');
+  if(cNo) cNo.addEventListener('click', function(){
+    var ov = document.getElementById('confirmOv');
+    if(ov) ov.className = 'room-pick';
+    pendingSide = null;
   });
 
 
 
-  /* ==== 教室ログイン（Firebase Authentication：ID＋パスワード） ==== */
+  /* ==== 教室の選択（ログイン不要・ボタンで選択） ==== */
   var ROOM_IDS = { umeda:'梅田', kyobashi:'京橋', shinosaka:'新大阪', tennoji:'天王寺', neyagawa:'寝屋川',
     hirakata:'枚方', kadoma:'門真', takatsuki:'高槻', hommachi:'本町', matsubara:'松原',
-    hankyuibaraki:'阪急茨木', jribaraki:'JR茨木' };
-  function loginOvShow(on){
-    var ov = document.getElementById('loginOv');
-    if(ov) ov.className = 'room-pick' + (on ? ' show' : '');
-  }
-  function showLoginErr(msg){
-    var el = document.getElementById('loginErr');
-    if(!el) return;
-    el.textContent = msg || '';
-    el.className = 'reg-notice' + (msg ? ' show' : '');
-  }
-  function attachCloudRefs(){
+    hankyuibaraki:'阪急茨木', jribaraki:'JR茨木' };  function attachCloudRefs(){
     try{
       CLOUD.boardRef = firebase.database().ref('tourney/board');
       CLOUD.roomsRef = firebase.database().ref('tourney/rooms');
@@ -1017,61 +1050,21 @@
       CLOUD.roomsRef.on('value', function(snap){ applyRooms(snap.val()); }, function(){});
     }catch(e){}
   }
-  function applyAuthUser(u){
-    try{
-      if(!u || !u.email) return;
-      var id = String(u.email).split('@')[0].toLowerCase();
-      var room = ROOM_IDS[id] || null;
-      if(!room){
-        showLoginErr(id.indexOf('admin') === 0 ? 'このIDは管理用です。表示用ではログインできません。' : 'IDまたはパスワードが違います。');
-        try{ firebase.auth().signOut(); }catch(e2){}
-        return;
-      }
-      myToken = u.uid;
-      try{ localStorage.setItem(TOKEN_KEY, myToken); }catch(e2){}
-      myRoom = room; manualUnbound = false; pickConflict = false;
-      voter = roomIndexByName(room);
-      choice = myVote(activeVoteMatch()) || null;
-      try{ localStorage.setItem(ROOM_KEY, room); }catch(e2){}
-      pendingReg = room;
-      flushPendingReg();
-      loginOvShow(false);
-      showLoginErr('');
-      try{ render(); renderVote(); }catch(e2){} /* ヘッダーの教室表示も即時更新 */
-    }catch(e){}
+  function selectRoom(key){
+    var room = ROOM_IDS[key] || null;
+    if(!room) return;
+    myRoom = room; manualUnbound = false; pickConflict = false;
+    voter = roomIndexByName(room);
+    choice = myVote(activeVoteMatch()) || null;
+    try{ localStorage.setItem(ROOM_KEY, room); }catch(e2){}
+    pendingReg = room;
+    flushPendingReg();
+    voteArmed = false;
+    try{ render(); renderVote(); }catch(e2){}
+    flash(room + ' を選択しました。「投票する」を押してください。', 'ok');
   }
-  /* 各教室アカウントに設定した共通パスワード（数字6桁以上・Firebaseの最低文字数は6） */
-  var ROOM_PW = '000000'; /* ← Firebaseのパスワードと同じ値に書き換えてください */
-  function doLoginCred(key, pw){
-    showLoginErr('');
-    try{
-      if(typeof firebase === 'undefined' || !firebase.auth){
-        showLoginErr('Firebaseに接続できません。通信環境をご確認ください。'); return;
-      }
-      firebase.auth().signInWithEmailAndPassword(key + '@tournament.local', pw).then(function(cred){
-        applyAuthUser(cred.user);
-      }).catch(function(){
-        showLoginErr('ログインできませんでした。ID・パスワードをご確認ください。');
-      });
-    }catch(e){
-      showLoginErr('Firebaseに接続できません。通信環境をご確認ください。');
-    }
-  }
-  function doLogin(){
-    var idEl = document.getElementById('loginId');
-    var pwEl = document.getElementById('loginPw');
-    /* 全角英数も全角数字も受け付ける（NFKC正規化・空白除去） */
-    var raw = String((idEl && idEl.value) || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
-    var pw = String((pwEl && pwEl.value) || '').normalize('NFKC');
-    if(!raw || !pw){ showLoginErr('IDとパスワードを入力してください。'); return; }
-    var key = null;
-    if(ROOM_IDS[raw]) key = raw;
-    else{ for(var k in ROOM_IDS){ if(ROOM_IDS[k].toLowerCase() === raw){ key = k; break; } } }
-    if(!key){ showLoginErr('IDまたはパスワードが違います。'); return; }
-    doLoginCred(key, pw);
-  }
-  function buildLoginGrid(){
-    var g = document.getElementById('loginGrid');
+  function buildVoteRoomGrid(){
+    var g = document.getElementById('voteRoomGrid');
     if(!g || g.children.length) return;
     var h = '';
     Object.keys(ROOM_IDS).forEach(function(k){ h += '<button type="button" class="lg-btn" data-id="' + k + '">' + esc(ROOM_IDS[k]) + '</button>'; });
@@ -1079,29 +1072,19 @@
     g.addEventListener('click', function(ev){
       var b = ev.target && ev.target.closest ? ev.target.closest('.lg-btn') : null;
       if(!b) return;
-      doLoginCred(b.getAttribute('data-id'), ROOM_PW);
+      selectRoom(b.getAttribute('data-id'));
     });
   }
-  buildLoginGrid();
-  var lmEl = document.getElementById('btnLoginManual');
-  if(lmEl) lmEl.addEventListener('click', function(){
-    var m = document.getElementById('loginManual');
-    if(m) m.style.display = (m.style.display === 'none') ? 'block' : 'none';
-  });
-  var lbEl = document.getElementById('btnLogin');
-  if(lbEl) lbEl.addEventListener('click', doLogin);
-  var lpEl = document.getElementById('loginPw');
-  if(lpEl) lpEl.addEventListener('keydown', function(e){ if(e.key === 'Enter') doLogin(); });
+  buildVoteRoomGrid();
 
   function doExitRoom(){
-    try{ if(typeof firebase !== 'undefined' && firebase.auth) firebase.auth().signOut(); }catch(e){}
     releaseMyRooms(null);
     myRoom = null; voter = null; choice = null; pickConflict = false; manualUnbound = true;
     try{ localStorage.removeItem(ROOM_KEY); }catch(e){}
     setRegNotice(false);
-    loginOvShow(true);
+    voteArmed = false; pendingSide = null; pendingReg = null;
     render();
-    flash('ログアウトしました。', 'ok');
+    flash('選択を解除しました。', 'ok');
   }
   var exEl = document.getElementById('btnExitRoom');
   if(exEl) exEl.addEventListener('click', doExitRoom);
@@ -1226,8 +1209,6 @@
   function cloudSettled(){ return CLOUD.ready || Date.now() > cloudDeadline; }
   /* 接続完了（または接続不能の確定）時に教室選択の表示を再判定する */
   setTimeout(function(){ try{ if(!CLOUD.ready) render(); }catch(e){} }, 4150);
-  /* ログイン済みが確認できない場合は必ずログイン画面を出す（SDK読込失敗環境の保険） */
-  setTimeout(function(){ try{ if(!myRoom) loginOvShow(true); }catch(e){} }, 4200);
   function conflictOn(){
     var rg = state.registrations || {};
     return !!(myRoom && Object.keys(rg).some(function(k){
@@ -1254,11 +1235,8 @@
         var idxA = roomIndexByName(ownReg);
         if(idxA >= 0){ voter = idxA; choice = myVote(activeVoteMatch()) || null; }
       }
-    }else if(myRoom && !pendingReg && CLOUD.authKnown && !CLOUD.authed){ /* ログアウト操作まで維持 */
-      /* ログイン直後は rooms への登録反映を待つ間（pendingReg中）は表示を維持 */
-      myRoom = null; voter = null; choice = null;
-      try{ localStorage.removeItem(ROOM_KEY); }catch(e){}
     }
+    if(voter === null && myRoom && !manualUnbound){ remapVoter(); }
     var conf = conflictOn();
     var showPick = false; /* 教室はログインIDで確定（選択ピッカーは廃止） */
     var pick = document.getElementById('roomPick');
@@ -1311,6 +1289,7 @@
   var ROOM_KEY = 'tourney_my_room';
   var myRoom = null;
   try{ myRoom = localStorage.getItem(ROOM_KEY) || null; }catch(e){}
+  if(myRoom){ manualUnbound = false; voter = roomIndexByName(myRoom); if(voter < 0) voter = null; }
   function roomIndexByName(name){
     for(var i = 0; i < state.players.length; i++){
       if(baseName(i) === name) return i;
