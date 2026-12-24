@@ -329,6 +329,20 @@
     }catch(e){}
   }
   function applyRoomsA(v){
+    /* rooms は UID単位（{room, token, at}）→ 既存ロジック用の教室名単位に変換 */
+    try{
+      var src = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+      var out = {};
+      Object.keys(src).forEach(function(k){
+        var e = src[k];
+        if(e && e.room){ out[e.room] = { token: e.token, at: e.at }; }
+        else if(e){ out[k] = e; }
+      });
+      v = out;
+    }catch(e0){}
+    return applyRoomsA2(v);
+  }
+  function applyRoomsA2(v){
     try{
       state.registrations = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
       roomsLoaded = true;

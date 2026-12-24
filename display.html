@@ -347,7 +347,7 @@
     databaseURL: "https://tournament-9ba9b-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "tournament-9ba9b"
   };
-  var CLOUD = { mode:'off', ready:false, boardRef:null, roomsRef:null, votesRef:null };
+  var CLOUD = { mode:'off', ready:false, authKnown:false, authed:false, boardRef:null, roomsRef:null, votesRef:null };
   var pendingReg = null; /* Firebase反映前の自分の教室登録（表示保持用） */
   function setCloudStatus(txt, kind){
     try{
@@ -379,9 +379,11 @@
   function applyRooms(v){
     try{
       var r = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
-      if(pendingReg && (!r[pendingReg] || !r[pendingReg].token)){
-        r[pendingReg] = { token: myToken, at: Date.now() };
-      }else if(pendingReg && r[pendingReg] && r[pendingReg].token === myToken){
+      var ownKey = null;
+      Object.keys(r).forEach(function(k){ if(!ownKey && r[k] && r[k].token === myToken) ownKey = k; });
+      if(pendingReg && !ownKey && myToken){
+        r[myToken] = { room: pendingReg, token: myToken, at: Date.now() };
+      }else if(pendingReg && ownKey){
         pendingReg = null;
       }
       state.registrations = r;
@@ -390,17 +392,20 @@
     }catch(e){}
   }
   function regRoom(room, on){
+    /* rooms は UID単位で登録：同じ教室IDを複数端末で使っても互いに上書きしない */
     try{
-      if(!CLOUD.roomsRef) return;
-      if(on) CLOUD.roomsRef.child(room).set({ token: myToken, at: Date.now() });
-      else CLOUD.roomsRef.child(room).remove();
+      if(!CLOUD.roomsRef || !myToken) return;
+      if(on) CLOUD.roomsRef.child(myToken).set({ room: room, token: myToken, at: Date.now() });
+      else CLOUD.roomsRef.child(myToken).remove();
     }catch(e){}
   }
   var regRetries = 0;
   function flushPendingReg(){
     if(!pendingReg || !CLOUD.roomsRef) return;
     var rr = state.registrations || {};
-    if(rr[pendingReg] && rr[pendingReg].token === myToken){ pendingReg = null; regRetries = 0; return; }
+    var ownKey = null;
+    Object.keys(rr).forEach(function(k){ if(!ownKey && rr[k] && rr[k].token === myToken) ownKey = k; });
+    if(ownKey){ pendingReg = null; regRetries = 0; return; }
     if(regRetries++ > 6) return;
     regRoom(pendingReg, true); /* 接続完了前に選択した場合はここで書き込む */
   }
@@ -449,8 +454,10 @@
           CLOUD.mode = 'fb';
           try{
             firebase.auth().onAuthStateChanged(function(u){
+              CLOUD.authKnown = true;
+              CLOUD.authed = !!u;
               if(u){ applyAuthUser(u); attachCloudRefs(); }
-              else if(!myRoom){ loginOvShow(true); }
+              else{ loginOvShow(true); }
             });
           }catch(e2){ fail('認証監視:' + (e2 && e2.message || e2)); }
         }catch(e){ fail('初期化:' + (e && e.message || e)); }
@@ -1222,8 +1229,11 @@
   /* ログイン済みが確認できない場合は必ずログイン画面を出す（SDK読込失敗環境の保険） */
   setTimeout(function(){ try{ if(!myRoom) loginOvShow(true); }catch(e){} }, 4200);
   function conflictOn(){
-    return !!(myRoom && state.registrations && state.registrations[myRoom] &&
-      state.registrations[myRoom].token && state.registrations[myRoom].token !== myToken);
+    var rg = state.registrations || {};
+    return !!(myRoom && Object.keys(rg).some(function(k){
+      var e = rg[k];
+      return e && (e.room || k) === myRoom && e.token && e.token !== myToken;
+    }));
   }
   function syncRoomUI(){
     var ra = state.roomAnn || { revealed:false };
@@ -1231,7 +1241,7 @@
     /* 自分の端末の教室は rooms の登録（token一致）で判定。登録がなければ未選択＝選択画面 */
     var ownReg = null;
     Object.keys(regs).forEach(function(nm){
-      if(!ownReg && regs[nm] && regs[nm].token === myToken) ownReg = nm;
+      if(!ownReg && regs[nm] && regs[nm].token === myToken) ownReg = (regs[nm].room || nm);
     });
     if(manualUnbound){
       myRoom = null; voter = null; choice = null;
@@ -1244,7 +1254,7 @@
         var idxA = roomIndexByName(ownReg);
         if(idxA >= 0){ voter = idxA; choice = myVote(activeVoteMatch()) || null; }
       }
-    }else if(myRoom && !pendingReg){
+    }else if(myRoom && !pendingReg && CLOUD.authKnown && !CLOUD.authed){ /* ログアウト操作まで維持 */
       /* ログイン直後は rooms への登録反映を待つ間（pendingReg中）は表示を維持 */
       myRoom = null; voter = null; choice = null;
       try{ localStorage.removeItem(ROOM_KEY); }catch(e){}
