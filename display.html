@@ -85,6 +85,10 @@
   .vote-start-btn{display:block;width:100%;margin-top:10px;padding:12px;font:inherit;font-size:16px;font-weight:800;color:#fff;background:var(--accent);border:none;border-radius:10px;cursor:pointer}
   .vote-start-btn:disabled{background:#c9d2dd;color:#67717e;cursor:not-allowed}
   .vp.dim{opacity:.45}
+  .roomlist-sec{margin:16px 4px 26px;border:1px solid #dde3ea;border-radius:12px;padding:12px 14px;background:#fff}
+  .roomlist-title{font-size:13px;font-weight:800;color:#1c2330}
+  .roomlist-sub{font-size:11px;color:#79818f;margin:2px 0 4px}
+  .lg-btn.sel{border-color:var(--accent);background:#eaf2fc;color:#1a56b8}
 
   .vote-side{padding:8px 16px 9px;border-left:1px solid var(--line);background:#fcfcfd;min-width:0}
   @media(max-width:980px){.vote-side{border-left:none;border-top:1px solid var(--line)}}
@@ -288,14 +292,14 @@
       </div>
       <div class="vote-vs" id="voteVs"></div>
       <div class="vote-flash" id="voteFlash"></div>
-      <div class="vote-step" id="voteStepRoom">
-        <div class="vote-step-title">① 自分の教室を選択</div>
-        <div class="room-pick-sub" id="voteStepRoomSub" style="padding:4px 0 6px">自分の教室のボタンを押して選択してください。</div>
-        <div class="lg-grid" id="voteRoomGrid"></div>
-      </div>
-      <button type="button" class="vote-start-btn" id="btnVoteStart" style="display:none">投票する</button>
     </div>
 </div>
+  </section>
+
+  <section class="roomlist-sec">
+    <div class="roomlist-title">自分の教室を選択</div>
+    <div class="roomlist-sub">下の一覧で自分の教室を選んでください。投票が始まると上に対戦カードが表示され、投票先の教室を選べます。</div>
+    <div class="lg-grid" id="bottomRoomGrid"></div>
   </section>
 
   <div class="room-pick" id="confirmOv" role="dialog" aria-label="投票確認">
@@ -303,8 +307,8 @@
       <div class="room-pick-title">投票確認</div>
       <div class="room-pick-sub" id="confirmText" style="text-align:left"></div>
       <div style="display:flex;gap:10px;margin-top:14px">
-        <button type="button" class="exit-btn" id="btnConfirmCancel" style="flex:1">やめる</button>
-        <button type="button" class="exit-btn" id="btnConfirmOk" style="flex:1;background:#137a4c;color:#fff;border-color:#137a4c">決定する</button>
+        <button type="button" class="exit-btn" id="btnConfirmCancel" style="flex:1">キャンセル</button>
+        <button type="button" class="exit-btn" id="btnConfirmOk" style="flex:1;background:#137a4c;color:#fff;border-color:#137a4c">OK</button>
       </div>
     </div>
   </div>
@@ -417,8 +421,17 @@
     regRoom(pendingReg, true); /* 接続完了前に選択した場合はここで書き込む */
   }
   function pushVote(m, idx, rec){
-    /* 票は認証した自分のUIDノードに書き込む（他教室の票ノードはルールで触れない） */
-    try{ if(CLOUD.votesRef && myToken) CLOUD.votesRef.child(m).child(String(myToken)).set(rec); }catch(e){}
+    /* 票は自分のトークンノードに書き込む（他教室の票ノードはルールで触れない） */
+    try{
+      if(!CLOUD.votesRef || !myToken) return;
+      var pv = CLOUD.votesRef.child(m).child(String(myToken)).set(rec);
+      if(pv && pv.catch) pv.catch(function(){
+        flash('投票の送信に失敗しました。Firebaseのルールが公開されているか確認してください。', 'err');
+        setCloudStatus('票の書き込みに失敗（ルール未公開の可能性）', 'err');
+      });
+    }catch(e){
+      flash('投票の送信に失敗しました。通信環境をご確認ください。', 'err');
+    }
   }
   function cloudPush(){ /* 表示用は公開状態を書きません（管理用だけが書きます） */ }
   function fbReady(){
@@ -560,7 +573,7 @@
   var state = normalize(readHash() || readStore());
   var voter = null;
   var choice = null;
-  var voteArmed = false, pendingSide = null, lastArmedMatch = null;
+  var pendingSide = null;
 
   /* ---------- 勝ち上がり ---------- */
   function winnerOf(m){ return state.winners[m] || null; }
@@ -659,9 +672,8 @@
     if(!grid || !voterLabel){ /* 教室グリッドは廃止：ヘッダー表示のみ */ }
     var expired = voteExpired();
     var open = !!state.votingOpen && !!m && !expired;
-    if(lastArmedMatch !== m){ lastArmedMatch = m; voteArmed = false; }
-    if(!state.votingOpen || expired) voteArmed = false;
     var authed = !!myRoom;
+    try{ syncBottomRooms(); }catch(e5){}
 
     if(lockI !== null){
       var rec = lockMatch && myVotes[lockMatch];
@@ -700,21 +712,6 @@
     var relBtn = document.getElementById('btnRelRoom');
     if(relBtn) relBtn.style.display = 'none';
 
-    var stepRoom = document.getElementById('voteStepRoom');
-    var btnStart = document.getElementById('btnVoteStart');
-    var mineNow = m ? myVote(m) : null;
-    if(stepRoom){ stepRoom.style.display = authed ? 'none' : ''; }
-    if(btnStart){
-      if(!authed){ btnStart.style.display = 'none'; }
-      else{
-        btnStart.style.display = '';
-        var canVote = !!m && state.votingOpen && !expired && !mineNow;
-        btnStart.disabled = !canVote || voteArmed;
-        btnStart.textContent = mineNow ? '投票済み ✓（1教室1回）'
-          : (!m || !state.votingOpen || expired) ? '投票する（受付前）'
-          : (voteArmed ? '下から投票先の教室を選んでください' : '投票する');
-      }
-    }
     if(!m){
       nameEl.textContent = '対戦カード待ち';
       vs.innerHTML = '<div class="vote-closed-note">対戦カードが決まると投票できます。</div>';
@@ -731,6 +728,10 @@
       return;
     }
 
+    if(!authed){
+      vs.innerHTML = '<div class="vote-closed-note">ページ下部の一覧から自分の教室を選択すると、投票できます。</div>';
+      return;
+    }
     var mine = myVote(m);
     choice = mine;
     var parts = [];
@@ -976,7 +977,6 @@
     }
     if(myVote(m)){
       flash('この教室は既に投票済みです（1教室1回・変更できません）。', 'warn');
-      voteArmed = false;
       renderVote();
       return;
     }
@@ -1000,27 +1000,20 @@
     if(!b) return;
     var mNow = activeVoteMatch();
     if(mNow && myVote(mNow)){ flash('この教室は投票済みです（1教室1回）。', 'warn'); return; }
-    if(!myRoom){ flash('先に自分の教室を選択してください。', 'warn'); return; }
-    if(!voteArmed){ flash('先に「投票する」ボタンを押してください。', 'warn'); return; }
+    if(!myRoom){ flash('先にページ下部で自分の教室を選択してください。', 'warn'); return; }
     if(!mNow) return;
     pendingSide = b.dataset.side;
     var p = playerOf(mNow, 'abc'.indexOf(pendingSide));
     var ct = document.getElementById('confirmText');
-    if(ct) ct.textContent = '「' + (p === null ? '未定' : playerName(p)) + '」に投票します。よろしいですか？（投票は1教室1回です）';
+    if(ct) ct.textContent = (p === null ? '未定' : playerName(p)) + '教室に投票しますか？（投票は1教室1回です）';
     var ov = document.getElementById('confirmOv');
     if(ov) ov.className = 'room-pick show';
-  });
-  var vsBtn = document.getElementById('btnVoteStart');
-  if(vsBtn) vsBtn.addEventListener('click', function(){
-    voteArmed = true;
-    try{ renderVote(); }catch(e){}
-    flash('投票先の教室を選んでください。', 'ok');
   });
   var cOk = document.getElementById('btnConfirmOk');
   if(cOk) cOk.addEventListener('click', function(){
     var ov = document.getElementById('confirmOv');
     if(ov) ov.className = 'room-pick';
-    var side = pendingSide; pendingSide = null; voteArmed = false;
+    var side = pendingSide; pendingSide = null;
     if(side) castVote(side);
   });
   var cNo = document.getElementById('btnConfirmCancel');
@@ -1059,12 +1052,11 @@
     try{ localStorage.setItem(ROOM_KEY, room); }catch(e2){}
     pendingReg = room;
     flushPendingReg();
-    voteArmed = false;
     try{ render(); renderVote(); }catch(e2){}
-    flash(room + ' を選択しました。「投票する」を押してください。', 'ok');
+    flash(room + ' を選択しました。', 'ok');
   }
   function buildVoteRoomGrid(){
-    var g = document.getElementById('voteRoomGrid');
+    var g = document.getElementById('bottomRoomGrid');
     if(!g || g.children.length) return;
     var h = '';
     Object.keys(ROOM_IDS).forEach(function(k){ h += '<button type="button" class="lg-btn" data-id="' + k + '">' + esc(ROOM_IDS[k]) + '</button>'; });
@@ -1075,6 +1067,18 @@
       selectRoom(b.getAttribute('data-id'));
     });
   }
+  function syncBottomRooms(){
+    var g = document.getElementById('bottomRoomGrid');
+    if(!g || !g.children.length){ buildVoteRoomGrid(); g = document.getElementById('bottomRoomGrid'); }
+    if(!g) return;
+    for(var i = 0; i < g.children.length; i++){
+      var b = g.children[i];
+      var nm = ROOM_IDS[b.getAttribute('data-id')];
+      var sel = myRoom && nm === myRoom;
+      b.className = 'lg-btn' + (sel ? ' sel' : '');
+      b.innerHTML = esc(nm) + (sel ? ' <span class="tick">自教室 ✓</span>' : '');
+    }
+  }
   buildVoteRoomGrid();
 
   function doExitRoom(){
@@ -1082,7 +1086,7 @@
     myRoom = null; voter = null; choice = null; pickConflict = false; manualUnbound = true;
     try{ localStorage.removeItem(ROOM_KEY); }catch(e){}
     setRegNotice(false);
-    voteArmed = false; pendingSide = null; pendingReg = null;
+    pendingSide = null; pendingReg = null;
     render();
     flash('選択を解除しました。', 'ok');
   }

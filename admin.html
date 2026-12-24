@@ -457,8 +457,8 @@
         /* adminログイン前の権限不足は正常（ログイン後に自動で再取得） */
         setCloudStatus(adminAuthed ? '同期エラー（ルール設定を確認）' : 'Firebaseに接続済み（adminログインするとデータを表示）', adminAuthed ? 'err' : '');
       });
-      CLOUD.votesRef.on('value', function(snap){ applyVotes(snap.val()); }, function(){});
-      CLOUD.roomsRef.on('value', function(snap){ applyRoomsA(snap.val()); }, function(){});
+      CLOUD.votesRef.on('value', function(snap){ applyVotes(snap.val()); }, function(){ setCloudStatus('票の取得に失敗（Firebaseルールの公開を確認）', 'err'); });
+      CLOUD.roomsRef.on('value', function(snap){ applyRoomsA(snap.val()); }, function(){ setCloudStatus('接続状況の取得に失敗（Firebaseルールの公開を確認）', 'err'); });
       try{ firebase.database().ref('tourney/state').remove(); }catch(e){} /* 旧形式の票入りデータを削除 */
     }catch(e){}
   }
