@@ -380,7 +380,7 @@
     }catch(e){}
   }
   function fbReady(){
-    setCloudStatus('管理者ログインすると接続します', '');
+    setCloudStatus('Firebaseに接続中…', '');
     var urls = [
       FB_CFG.databaseURL,
       String(FB_CFG.databaseURL).replace('default-rtdb.firebaseio.com', 'default-rtdb.asia-southeast1.firebasedatabase.app')
@@ -416,6 +416,7 @@
         try{
           firebase.initializeApp(FB_CFG);
           CLOUD.mode = 'fb';
+          try{ attachCloudRefsA(); }catch(e4){} /* ページを開いた時点で同期を開始 */
           window.__onAdminAuth = function(){ attachCloudRefsA(); };
           try{
             firebase.auth().onAuthStateChanged(function(u){
@@ -439,16 +440,23 @@
   }
   function attachCloudRefsA(){
     try{
-      CLOUD.boardRef = firebase.database().ref('tourney/board');
-      CLOUD.roomsRef = firebase.database().ref('tourney/rooms');
-      CLOUD.votesRef = firebase.database().ref('tourney/votes');
+      if(!CLOUD.boardRef){
+        CLOUD.boardRef = firebase.database().ref('tourney/board');
+        CLOUD.roomsRef = firebase.database().ref('tourney/rooms');
+        CLOUD.votesRef = firebase.database().ref('tourney/votes');
+      }
+      var adminAuthed = !!window.__adminAuthed;
+      try{ CLOUD.boardRef.off('value'); CLOUD.votesRef.off('value'); CLOUD.roomsRef.off('value'); }catch(e5){}
       CLOUD.boardRef.on('value', function(snap){
         CLOUD.ready = true;
         setCloudStatus('Firebase接続中（全端末リアルタイム）', 'ok');
         var v = snap.val();
         if(v){ cloudPull(v); }
         else{ cloudPush(); }
-      }, function(){ setCloudStatus('同期エラー（ルール設定を確認）', 'err'); });
+      }, function(){
+        /* adminログイン前の権限不足は正常（ログイン後に自動で再取得） */
+        setCloudStatus(adminAuthed ? '同期エラー（ルール設定を確認）' : 'Firebaseに接続済み（adminログインするとデータを表示）', adminAuthed ? 'err' : '');
+      });
       CLOUD.votesRef.on('value', function(snap){ applyVotes(snap.val()); }, function(){});
       CLOUD.roomsRef.on('value', function(snap){ applyRoomsA(snap.val()); }, function(){});
       try{ firebase.database().ref('tourney/state').remove(); }catch(e){} /* 旧形式の票入りデータを削除 */
