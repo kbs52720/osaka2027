@@ -296,7 +296,7 @@
 </div>
   </section>
 
-  <section class="roomlist-sec">
+  <section class="roomlist-sec" id="roomListSec">
     <div class="roomlist-title">自分の教室を選択</div>
     <div class="roomlist-sub">下の一覧で自分の教室を選んでください。投票が始まると上に対戦カードが表示され、投票先の教室を選べます。</div>
     <div class="lg-grid" id="bottomRoomGrid"></div>
@@ -358,7 +358,7 @@
     databaseURL: "https://tournament-9ba9b-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "tournament-9ba9b"
   };
-  var CLOUD = { mode:'off', ready:false, authKnown:false, authed:false, boardRef:null, roomsRef:null, votesRef:null };
+  var CLOUD = { mode:'off', ready:false, boardRef:null, roomsRef:null, votesRef:null };
   var pendingReg = null; /* Firebase反映前の自分の教室登録（表示保持用） */
   function setCloudStatus(txt, kind){
     try{
@@ -674,6 +674,8 @@
     var open = !!state.votingOpen && !!m && !expired;
     var authed = !!myRoom;
     try{ syncBottomRooms(); }catch(e5){}
+    var rlSec = document.getElementById('roomListSec');
+    if(rlSec) rlSec.style.display = (m && myVote(m)) ? 'none' : '';
 
     if(lockI !== null){
       var rec = lockMatch && myVotes[lockMatch];

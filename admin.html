@@ -154,17 +154,6 @@
   .vote-prog span{font-size:10.5px;font-weight:800;text-align:center;border:1px solid var(--line);border-radius:7px;padding:7px 2px;color:var(--dim);background:#fafbfc;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .vote-prog span.v{background:#eefaf4;border-color:#c6e9d8;color:#137a4c}
 
-  /* ==== 管理用パスワードゲート ==== */
-  #gate{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;background:rgba(15,17,22,.62)}
-  .gate-card{background:#fff;border-radius:18px;padding:34px 40px 30px;text-align:center;box-shadow:0 18px 50px rgba(10,15,30,.35);width:min(92vw,360px)}
-  .gate-t{font-size:13px;font-weight:900;letter-spacing:.12em;color:#14161a;margin-bottom:4px}
-  .gate-s{font-size:11px;font-weight:700;color:#79818f;margin-bottom:16px}
-  .gate-card input{width:100%;font:inherit;font-size:15px;font-weight:800;text-align:center;letter-spacing:.2em;
-    border:1px solid #d9dee6;border-radius:10px;padding:11px 10px;outline:none;margin-bottom:10px}
-  .gate-card input:focus{border-color:#2b57d6;box-shadow:0 0 0 3px rgba(43,87,214,.12)}
-  .gate-btn{width:100%;font:inherit;font-size:13px;font-weight:800;border:1px solid #2b57d6;background:#2b57d6;color:#fff;border-radius:10px;padding:11px 10px;cursor:pointer}
-  .gate-btn:hover{background:#2449bb}
-  #gateMsg{font-size:11px;font-weight:800;color:#c0392b;min-height:16px;margin-top:8px}
 
 </style>
 </head>
@@ -401,8 +390,6 @@
       a.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
       var f = document.createElement('script');
       f.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js';
-      var g = document.createElement('script');
-      g.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js';
       var n = 0;
       var retried = false;
       function fail(why){
@@ -412,29 +399,17 @@
         setCloudStatus('Firebase接続エラー(' + (why || '理由不明') + ')', 'err');
       }
       function done(){
-        if(++n < 3) return;
+        if(++n < 2) return;
         try{
           firebase.initializeApp(FB_CFG);
           CLOUD.mode = 'fb';
           try{ attachCloudRefsA(); }catch(e4){} /* ページを開いた時点で同期を開始 */
-          window.__onAdminAuth = function(){ attachCloudRefsA(); };
-          try{
-            firebase.auth().onAuthStateChanged(function(u){
-              var uid0 = u ? String(u.email || '').split('@')[0].toLowerCase() : '';
-              if(u && /^admin/.test(uid0)){
-                window.__adminAuthed = true;
-                try{ var ge = document.getElementById('gate'); if(ge) ge.style.display = 'none'; }catch(e3){}
-                attachCloudRefsA();
-              }
-            });
-          }catch(e2){ fail('認証監視:' + (e2 && e2.message || e2)); }
         }catch(e){ fail('初期化:' + (e && e.message || e)); }
       }
-      a.onload = done; f.onload = done; g.onload = done;
+      a.onload = done; f.onload = done;
       a.onerror = function(){ fail('スクリプト読込失敗(app)'); };
       f.onerror = function(){ fail('スクリプト読込失敗(database)'); };
-      g.onerror = function(){ fail('スクリプト読込失敗(auth)'); };
-      document.head.appendChild(a); document.head.appendChild(f); document.head.appendChild(g);
+      document.head.appendChild(a); document.head.appendChild(f);
     }
     probeNext();
   }
@@ -445,7 +420,6 @@
         CLOUD.roomsRef = firebase.database().ref('tourney/rooms');
         CLOUD.votesRef = firebase.database().ref('tourney/votes');
       }
-      var adminAuthed = !!window.__adminAuthed;
       try{ CLOUD.boardRef.off('value'); CLOUD.votesRef.off('value'); CLOUD.roomsRef.off('value'); }catch(e5){}
       CLOUD.boardRef.on('value', function(snap){
         CLOUD.ready = true;
@@ -454,8 +428,7 @@
         if(v){ cloudPull(v); }
         else{ cloudPush(); }
       }, function(){
-        /* adminログイン前の権限不足は正常（ログイン後に自動で再取得） */
-        setCloudStatus(adminAuthed ? '同期エラー（ルール設定を確認）' : 'Firebaseに接続済み（adminログインするとデータを表示）', adminAuthed ? 'err' : '');
+        setCloudStatus('同期エラー（Firebaseルールの公開を確認）', 'err');
       });
       CLOUD.votesRef.on('value', function(snap){ applyVotes(snap.val()); }, function(){ setCloudStatus('票の取得に失敗（Firebaseルールの公開を確認）', 'err'); });
       CLOUD.roomsRef.on('value', function(snap){ applyRoomsA(snap.val()); }, function(){ setCloudStatus('接続状況の取得に失敗（Firebaseルールの公開を確認）', 'err'); });
@@ -1464,44 +1437,7 @@
   </div>
 </div>
 
-<div id="gate">
-  <div class="gate-card">
-    <div class="gate-t">管理用パスワード</div>
-    <div class="gate-s">管理用をひらくにはパスワードが必要です</div>
-    <input id="gateId" type="text" placeholder="ID（例：admin）" autocomplete="username" style="margin-bottom:8px">
-    <input id="gatePass" type="password" placeholder="パスワード" autocomplete="off">
-    <button class="gate-btn" id="gateGo" type="button">ロック解除</button>
-    <div id="gateMsg"></div>
-  </div>
-</div>
-<script>
-(function(){
-  'use strict';
-  window.__ph = function(s){ var x = 5381; s = String(s); for(var i = 0; i < s.length; i++){ x = ((x << 5) + x + s.charCodeAt(i)) >>> 0; } return x.toString(16); };
-  var gate = document.getElementById('gate');
-  function err(t){
-    var m = document.getElementById('gateMsg');
-    if(m){ m.textContent = t; m.style.color = '#b03a34'; }
-  }
-  function tryUnlock(){
-    var idEl = document.getElementById('gateId');
-    var pwEl = document.getElementById('gatePass');
-    var gid = String((idEl && idEl.value) || '').trim().toLowerCase();
-    var pw = String((pwEl && pwEl.value) || '');
-    if(!gid || !pw){ err('IDとパスワードを入力してください。'); return; }
-    if(!/^admin[0-9]*$/.test(gid)){ err('管理者IDでログインしてください（例：admin）。'); return; }
-    try{
-      var fb = window.firebase;
-      if(!fb || !fb.auth){ err('Firebaseに接続できません。通信環境をご確認ください。'); return; }
-      fb.auth().signInWithEmailAndPassword(gid + '@tournament.local', pw).then(function(){
-        gate.style.display = 'none'; /* 本体スクリプトの onAuthStateChanged が同期を開始します */
-      }).catch(function(){ err('ログインできませんでした。ID・パスワードをご確認ください。'); });
-    }catch(e){ err('Firebaseに接続できません。'); }
-  }
-  document.getElementById('gateGo').addEventListener('click', tryUnlock);
-  document.getElementById('gatePass').addEventListener('keydown', function(e){ if(e.key === 'Enter') tryUnlock(); });
-})();
-</script>
+
 
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 </body>
