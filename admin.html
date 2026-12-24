@@ -224,10 +224,6 @@
         </div>
         <div class="vote-timer" id="voteTimer"></div>
         <div class="field">
-          <label>決勝動画のURL（GitHubにアップしたMP4）</label>
-          <input type="text" id="finalVideoUrl" placeholder="final-video.mp4 または動画の完全なURL">
-        </div>
-        <div class="field">
           <label>投票する対戦</label>
           <select id="voteMatchSel"></select>
         </div>
@@ -240,7 +236,7 @@
           <button class="btn ghost" id="btnVoteReset">票をリセット</button>
         </div>
         <div class="notice" id="notice"></div>
-        <p class="hint">投票は表示用の画面から行います。表示用では票数・割合は出ません。勝ち上がりを決めると、表示用の前面にお知らせが出ます。</p>
+        <p class="hint">投票は表示用の画面から行います。表示用で教室を選んで投票すると、その教室名と投票先がここに集計されます（1教室1回）。表示用では票数・割合は出ません。勝ち上がりを決めると、表示用の前面にお知らせが出ます。</p>
       </section>
 
     </aside>
@@ -256,31 +252,28 @@
     </main>
   </div>
 </div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 (function(){
   'use strict';
 
-  /* ==== 同期レイヤー：同じブラウザ内は即時、別端末はFirebase経由で連動 ==== */
-  var BC = ('BroadcastChannel' in window) ? new BroadcastChannel('tourney-sync') : null;
-  function bcMsg(m){ try{ if(BC) BC.postMessage(m); }catch(e){} }
-  if(BC) BC.onmessage = function(e){
-    try{ window.dispatchEvent(new MessageEvent('message', { data: e.data })); }catch(err){}
-  };
-
-  /* ▼▼ Firebaseの設定（Realtime Database） ▼▼
-     データ構造（2026/12 再設計）:
-       tourney/board … 管理用だけが書く公開状態（票データは含まない。表示用はこれを受信）
-       tourney/rooms … 教室の選択状況（表示用が書き込み、全員が参照）
-       tourney/votes … 各教室の票（表示用は書き込みのみ。集約は管理用だけが読み取る）
-     複数の管理用端末でも board の epoch/rev が新しい方を優先して同期します。 */
+  /* ===== Firebase（Realtime Database）=====
+     管理用は tourney/board だけを書き、tourney/votes を集計のために読む。
+     表示用は tourney/board を読み、tourney/votes/{対戦ID}/{教室名} に自分の票を書く。
+     データが空なら、この管理用が初期状態を書き込んでから始めます。 */
   var FB_CFG = {
     apiKey: "AIzaSyADFpRpjK5UA-hJr59_Jck9M2mw82A6GYI",
     authDomain: "tournament-9ba9b.firebaseapp.com",
     databaseURL: "https://tournament-9ba9b-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "tournament-9ba9b"
   };
-  var CLOUD = { mode:'off', ready:false, boardRef:null, roomsRef:null, votesRef:null };
-  var boardESeen = 0, roomsLoaded = false, votesLoaded = false;
+  var DB = null, boardRef = null, votesRef = null;
+  var CLOUD = { ready: false };
+  var ROOM_NAMES = ['梅田','京橋','新大阪','天王寺','寝屋川','枚方','門真','高槻','本町','松原','阪急茨木','JR茨木'];
+  var NAMES_DEFAULT = ROOM_NAMES.slice();
+
   function setCloudStatus(txt, kind){
     try{
       var b = document.getElementById('cloudStatus');
@@ -291,161 +284,8 @@
       b.style.background = kind === 'ok' ? '#f2fbf6' : (kind === 'err' ? '#fff6f5' : '#fff');
     }catch(e){}
   }
-  function cloudAfter(){ try{ render(); }catch(e){} }
-  function applyVotes(v){
-    try{
-      /* Firebaseの票は UID単位 → 教室番号単位に変換して既存の集計ロジックへ */
-      var src = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
-      var out = {};
-      Object.keys(src).forEach(function(mk){
-        var ent = src[mk] || {};
-        var bucket = {};
-        Object.keys(ent).forEach(function(uid){
-          var r = ent[uid];
-          if(!r || (r.choice !== 'a' && r.choice !== 'b' && r.choice !== 'c')) return;
-          var ri = Number(r.room);
-          if(!(ri >= 0 && ri < 12)) return;
-          var cur = bucket[ri];
-          if(!cur || (Number(r.at) || 0) > (Number(cur.at) || 0)){
-            bucket[ri] = { choice: r.choice, at: Number(r.at) || 0, token: uid };
-          }
-        });
-        out[mk] = bucket;
-      });
-      state.votes = normalizeVotes(out);
-      votesLoaded = true;
-      cloudAfter();
-    }catch(e){}
-  }
-  function applyRoomsA(v){
-    /* rooms は UID単位（{room, token, at}）→ 既存ロジック用の教室名単位に変換 */
-    try{
-      var src = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
-      var out = {};
-      Object.keys(src).forEach(function(k){
-        var e = src[k];
-        if(e && e.room){ out[e.room] = { token: e.token, at: e.at }; }
-        else if(e){ out[k] = e; }
-      });
-      v = out;
-    }catch(e0){}
-    return applyRoomsA2(v);
-  }
-  function applyRoomsA2(v){
-    try{
-      state.registrations = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
-      roomsLoaded = true;
-      cloudAfter();
-    }catch(e){}
-  }
-  function cloudPull(remote){
-    try{
-      var v = (typeof remote === 'string') ? JSON.parse(remote) : remote;
-      CLOUD.ready = true;
-      var n = normalize(v);
-      if(!n) return;
-      var rE = Number(n.epoch) || 0, lE = Number(state.epoch) || 0;
-      var rRev = Number(n.rev) || 0, lRev = Number(state.rev) || 0;
-      boardESeen = Math.max(boardESeen, rE);
-      if(rE > lE || (rE === lE && rRev > lRev)){
-        var votes = state.votes, regs = state.registrations;
-        state = n;
-        state.votes = votes;
-        state.registrations = regs;
-        cloudAfter();
-      }
-    }catch(e){}
-  }
-  function cloudPush(){
-    if(!CLOUD.ready || CLOUD.mode !== 'fb' || !CLOUD.boardRef) return;
-    try{
-      if(boardESeen > (Number(state.epoch) || 0)) return; /* 他管理者の新しいboardを壊さない */
-      var b = {};
-      ['players','winners','topic','pool','voteMatch','votingOpen','voteMins','voteEndsAt',
-       'drum','roomAnn','present','epoch','rev','finalShow'].forEach(function(k){ b[k] = state[k]; });
-      CLOUD.boardRef.set(JSON.stringify(b));
-      /* rooms は表示用端末だけが書き込みます（管理用は上書きしない） */
-      if(votesLoaded && !Object.keys(state.votes || {}).length) CLOUD.votesRef.remove();
-    }catch(e){}
-  }
-  function fbReady(){
-    setCloudStatus('Firebaseに接続中…', '');
-    var urls = [
-      FB_CFG.databaseURL,
-      String(FB_CFG.databaseURL).replace('default-rtdb.firebaseio.com', 'default-rtdb.asia-southeast1.firebasedatabase.app')
-    ];
-    var pick = 0;
-    function probeNext(){
-      if(pick >= urls.length){ startSdk(urls[0]); return; }
-      var u = urls[pick++];
-      try{
-        fetch(u + '/.json').then(function(r){
-          if(r.status === 404){ probeNext(); } else { startSdk(u); }
-        }).catch(function(){ startSdk(urls[0]); });
-      }catch(e){ startSdk(urls[0]); }
-    }
-    function startSdk(dbUrl){
-      FB_CFG.databaseURL = dbUrl;
-      var a = document.createElement('script');
-      a.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
-      var f = document.createElement('script');
-      f.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js';
-      var n = 0;
-      var retried = false;
-      function fail(why){
-        if(!retried){ retried = true; startSdk(FB_CFG.databaseURL); return; } /* 一度だけ再試行 */
-        CLOUD.mode = 'off';
-        CLOUD.ready = true;
-        setCloudStatus('Firebase接続エラー(' + (why || '理由不明') + ')', 'err');
-      }
-      function done(){
-        if(++n < 2) return;
-        try{
-          firebase.initializeApp(FB_CFG);
-          CLOUD.mode = 'fb';
-          try{ attachCloudRefsA(); }catch(e4){} /* ページを開いた時点で同期を開始 */
-        }catch(e){ fail('初期化:' + (e && e.message || e)); }
-      }
-      a.onload = done; f.onload = done;
-      a.onerror = function(){ fail('スクリプト読込失敗(app)'); };
-      f.onerror = function(){ fail('スクリプト読込失敗(database)'); };
-      document.head.appendChild(a); document.head.appendChild(f);
-    }
-    probeNext();
-  }
-  function attachCloudRefsA(){
-    try{
-      if(!CLOUD.boardRef){
-        CLOUD.boardRef = firebase.database().ref('tourney/board');
-        CLOUD.roomsRef = firebase.database().ref('tourney/rooms');
-        CLOUD.votesRef = firebase.database().ref('tourney/votes');
-      }
-      try{ CLOUD.boardRef.off('value'); CLOUD.votesRef.off('value'); CLOUD.roomsRef.off('value'); }catch(e5){}
-      CLOUD.boardRef.on('value', function(snap){
-        CLOUD.ready = true;
-        setCloudStatus('Firebase接続中（全端末リアルタイム）', 'ok');
-        var v = snap.val();
-        if(v){ cloudPull(v); }
-        else{ cloudPush(); }
-      }, function(){
-        setCloudStatus('同期エラー（Firebaseルールの公開を確認）', 'err');
-      });
-      CLOUD.votesRef.on('value', function(snap){ applyVotes(snap.val()); }, function(){ setCloudStatus('票の取得に失敗（Firebaseルールの公開を確認）', 'err'); });
-      CLOUD.roomsRef.on('value', function(snap){ applyRoomsA(snap.val()); }, function(){ setCloudStatus('接続状況の取得に失敗（Firebaseルールの公開を確認）', 'err'); });
-      try{ firebase.database().ref('tourney/state').remove(); }catch(e){} /* 旧形式の票入りデータを削除 */
-    }catch(e){}
-  }
-  (function(){
-    fbReady();
-  })();
-  setTimeout(function(){ if(!CLOUD.ready){ CLOUD.ready = true; cloudPush(); } }, 4000);
-
-
-
 
   /* ================= 設定 ================= */
-  var KEY = 'tourney_board_v6';
-  var NAMES_DEFAULT = ['梅田','京橋','新大阪','天王寺','寝屋川','枚方','門真','高槻','本町','松原','阪急茨木','JR茨木'];
   var POOL_DEFAULT = [
     '弥生会計→簿記３級→簿記２級　次に提案する講座は？',
     '３月が決算だから休みたいと言われたときの対応',
@@ -497,42 +337,18 @@
       votingOpen: false,
       voteMins: 60,
       voteEndsAt: 0,
-      registrations: {},
       finalShow: null,
-      finalVideoUrl: 'final-video.mp4',
       drum: null,
       roomAnn: { revealed:false, endsAt:0 },
-      present: { order: NAMES_DEFAULT.slice(), idx:0, active:false },
       epoch: 0,
       rev: 1
     };
   }
 
-  function normalizeVotes(v){
-    var out = {};
-    Object.keys(v || {}).forEach(function(m){
-      if(MATCH_IDS.indexOf(m) < 0) return;
-      var src = v[m] || {}, bucket = {};
-      Object.keys(src).forEach(function(k){
-        var i = Number(k);
-        if(!(i >= 0 && i < 12)) return;
-        var rec = src[k];
-        var ch = (rec && typeof rec === 'object') ? rec.choice : rec;
-        if(ch !== 'a' && ch !== 'b' && ch !== 'c') return;
-        if('abc'.indexOf(ch) >= SIZE_OF[m]) return;
-        bucket[i] = { choice: ch, at: (rec && rec.at) ? Number(rec.at) : 0, token: (rec && rec.token) ? String(rec.token) : '' };
-      });
-      out[m] = bucket;
-    });
-    return out;
-  }
-
   function normalize(s){
     var d = fresh();
     if(!s || typeof s !== 'object') return d;
-    if(s.registrations && typeof s.registrations === 'object') d.registrations = s.registrations;
     if(s.finalShow && typeof s.finalShow === 'object') d.finalShow = s.finalShow;
-    if(typeof s.finalVideoUrl === 'string' && s.finalVideoUrl.trim() !== '') d.finalVideoUrl = s.finalVideoUrl.trim();
     if(Array.isArray(s.players) && s.players.length === 12){
       d.players = s.players.map(function(x){ return String(x == null ? '' : x); });
     }
@@ -548,7 +364,6 @@
                      .filter(function(x){ return x.trim() !== ''; });
       if(!d.pool.length) d.pool = POOL_DEFAULT.slice();
     }
-    d.votes = normalizeVotes(s.votes);
     if(typeof s.voteMatch === 'string') d.voteMatch = s.voteMatch;
     d.votingOpen = !!s.votingOpen;
     d.voteMins = (Number(s.voteMins) > 0) ? Number(s.voteMins) : 60;
@@ -561,72 +376,125 @@
     if(s.roomAnn && typeof s.roomAnn === 'object'){
       d.roomAnn = { revealed: !!s.roomAnn.revealed, endsAt: Number(s.roomAnn.endsAt) || 0 };
     }
-    if(s.present && typeof s.present === 'object' && Array.isArray(s.present.order)){
-      d.present = { order: s.present.order.map(function(x){ return String(x == null ? '' : x); }),
-                    idx: (Number(s.present.idx) > 0 ? (Number(s.present.idx)|0) : 0),
-                    active: !!s.present.active };
-    }
     d.rev = Number(s.rev) || 1;
     d.epoch = Number(s.epoch) || 0;
     return d;
   }
 
-  function readStore(){
-    try{ var raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; }catch(e){ return null; }
-  }
-  function readHash(){
-    try{
-      var h = location.hash ? decodeURIComponent(location.hash.slice(1)) : '';
-      return h ? JSON.parse(h) : null;
-    }catch(e){ return null; }
-  }
-  function mergeVotes(a, b){
-    var out = {};
-    Object.keys(b || {}).forEach(function(m){
-      out[m] = {};
-      Object.keys(b[m]).forEach(function(i){ out[m][i] = b[m][i]; });
-    });
-    Object.keys(a || {}).forEach(function(m){
-      out[m] = out[m] || {};
-      Object.keys(a[m]).forEach(function(i){
-        var mine = a[m][i], theirs = out[m][i];
-        if(!theirs || (Number(mine.at) || 0) > (Number(theirs.at) || 0)) out[m][i] = mine;
-      });
-    });
-    return out;
-  }
+  var state = fresh();
 
-  var state = normalize(readHash() || readStore());
-  var displayWin = null;
-
-  function save(){
+  /* ================= Firebase 同期 ================= */
+  function boardOf(s){
+    return {
+      players: s.players, winners: s.winners, topic: s.topic, pool: s.pool,
+      voteMatch: s.voteMatch, votingOpen: s.votingOpen, voteMins: s.voteMins, voteEndsAt: s.voteEndsAt,
+      drum: s.drum || null, roomAnn: s.roomAnn || { revealed:false, endsAt:0 },
+      finalShow: s.finalShow || null, epoch: s.epoch, rev: s.rev
+    };
+  }
+  function canon(v){
+    if(v === null || v === undefined) return 'null';
+    if(typeof v !== 'object') return JSON.stringify(v);
+    if(Array.isArray(v)) return '[' + v.map(canon).join(',') + ']';
+    return '{' + Object.keys(v).sort().filter(function(k){ return v[k] !== undefined; }).map(function(k){
+      return JSON.stringify(k) + ':' + canon(v[k]);
+    }).join(',') + '}';
+  }
+  function pushBoard(){
+    if(!boardRef) return;
     try{
-      var cur = readStore();
-      if(cur && (Number(cur.epoch) || 0) > (Number(state.epoch) || 0)){
-        state = normalize(cur);
-        render();
-      }else if(cur && (Number(cur.epoch) || 0) === (Number(state.epoch) || 0)){
-        if(cur.votes) state.votes = mergeVotes(state.votes, normalizeVotes(cur.votes));
-        state.rev = Math.max(Number(state.rev) || 1, Number(cur.rev) || 1);
-      }
-      localStorage.setItem(KEY, JSON.stringify(state));
+      var p = boardRef.set(boardOf(state));
+      if(p && p.catch) p.catch(function(){ setCloudStatus('状態の書き込みに失敗（Firebaseルールをご確認ください）', 'err'); });
     }catch(e){}
-    cloudPush();
   }
-  function push(){
-    try{ if(displayWin && !displayWin.closed) displayWin.postMessage({ type:'tourney-state', state:state }, '*'); }catch(e){}
-    bcMsg({ type:'tourney-state', state:state });
+  function adopt(v){
+    var remote = normalize(v);
+    var votes = state.votes || {};
+    if(canon(boardOf(remote)) === canon(boardOf(state))) return; /* 自分の書き込みの返り・変更なし */
+    state = remote;
+    state.votes = votes;
+    try{ render(); }catch(e){}
   }
-  function pushDrum(msg){
-    try{ if(displayWin && !displayWin.closed) displayWin.postMessage(msg, '*'); }catch(e){}
-    bcMsg(msg);
+  function applyVotes(v){
+    try{
+      var src = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+      var out = {};
+      Object.keys(src).forEach(function(mk){
+        if(MATCH_IDS.indexOf(mk) < 0) return;
+        var ent = src[mk] || {};
+        var bucket = {};
+        Object.keys(ent).forEach(function(room){
+          var r = ent[room];
+          if(!r || typeof r !== 'object') return;                /* 旧形式（UIDキー・数値教室）は無視 */
+          if(ROOM_NAMES.indexOf(room) < 0) return;
+          if(r.choice !== 'a' && r.choice !== 'b' && r.choice !== 'c') return;
+          if('abc'.indexOf(r.choice) >= SIZE_OF[mk]) return;
+          var prev = bucket[room];
+          if(!prev || (Number(r.at) || 0) >= (Number(prev.at) || 0)){
+            bucket[room] = { choice:r.choice, at:Number(r.at) || 0 };
+          }
+        });
+        out[mk] = bucket;
+      });
+      state.votes = out;
+      try{ renderVote(); renderBracket(); renderVoteProg(); }catch(e2){}
+    }catch(e){}
   }
-  function commit(){ save(); render(); push(); }
+  function initFirebase(){
+    if(typeof firebase === 'undefined'){
+      setCloudStatus('Firebase SDK読込失敗', 'err');
+      return;
+    }
+    try{
+      if(!firebase.apps || !firebase.apps.length) firebase.initializeApp(FB_CFG);
+      DB = firebase.database();
+      boardRef = DB.ref('tourney/board');
+      votesRef = DB.ref('tourney/votes');
+      setCloudStatus('Firebaseに接続中…', '');
+
+      boardRef.on('value', function(snap){
+        CLOUD.ready = true;
+        setCloudStatus('Firebase接続中（全端末リアルタイム）', 'ok');
+        var v = snap.val();
+        if(v === null){
+          pushBoard(); /* 空のデータベースなら初期状態を書き込む */
+          return;
+        }
+        if(typeof v === 'string'){ try{ v = JSON.parse(v); }catch(e){ v = null; } }
+        if(v) adopt(v);
+      }, function(){
+        setCloudStatus('同期エラー（Firebaseルールをご確認ください）', 'err');
+      });
+
+      votesRef.on('value', function(snap){
+        applyVotes(snap.val());
+      }, function(){
+        setCloudStatus('票の取得に失敗（Firebaseルールをご確認ください）', 'err');
+      });
+    }catch(e){
+      setCloudStatus('Firebase初期化エラー（' + (e && e.message || e) + '）', 'err');
+    }
+  }
+
+  function commit(){
+    pushBoard();
+    render();
+  }
   function flashAdmin(msg){
     var el = document.getElementById('notice');
+    if(!el) return;
     el.textContent = msg; el.className = 'notice show';
     clearTimeout(flashAdmin.t);
     flashAdmin.t = setTimeout(function(){ el.className = 'notice'; }, 3600);
+  }
+  function clearVotes(matchId){
+    try{
+      if(!votesRef) return;
+      if(matchId) votesRef.child(matchId).remove();
+      else votesRef.remove();
+    }catch(e){}
+    if(matchId) delete state.votes[matchId];
+    else state.votes = {};
   }
 
   /* ================= 勝ち上がり ================= */
@@ -806,7 +674,7 @@
   function renderPlayers(list){
     var arr = (arguments.length && Array.isArray(list)) ? list : state.players;
     document.getElementById('players').innerHTML = arr.map(function(n, i){
-      return '<span><b>' + (i + 1) + '</b>' + esc(playerName.call(null, arr === state.players ? i : 0, n)) + '</span>';
+      return '<span><b>' + (i + 1) + '</b>' + esc(n) + '</span>';
     }).join('');
     document.getElementById('playerCount').textContent = state.players.length + '名';
   }
@@ -817,7 +685,8 @@
     var text = isDrum ? t : (state.topic || '').trim();
     el.textContent = text === '' ? 'まだ表示していません' : text;
     el.className = 'topic-now' + (text === '' ? ' empty' : '') + (isDrum ? ' drum' : '');
-    document.getElementById('pool').value = state.pool.join('\n');
+    var poolEl = document.getElementById('pool');
+    if(poolEl && document.activeElement !== poolEl) poolEl.value = state.pool.join('\n');
     document.getElementById('poolCount').textContent = state.pool.length + '件';
   }
 
@@ -881,14 +750,15 @@
 
     var bucket = (state.votes && state.votes[m]) || {};
     var voted = Object.keys(bucket).filter(function(k){ return !!bucket[k]; }).length;
-    meta.textContent = '投票済み ' + voted + '教室 ／ 未投票 ' + Math.max(0, state.players.length - voted) + '教室';
+    var totalRooms = state.players.length;
+    meta.textContent = '投票済み ' + voted + '教室 ／ 未投票 ' + Math.max(0, totalRooms - voted) + '教室';
 
-    var cs = Object.keys(bucket).map(function(k){
-      var i2 = Number(k), rec = bucket[k];
+    var cs = Object.keys(bucket).map(function(room){
+      var rec = bucket[room];
       var wIdx = 'abc'.indexOf(rec.choice);
       var target = wIdx >= 0 ? playerOf(m, wIdx) : null;
-      return '<span class="chip"><b>' + esc(playerName(i2)) + '</b> → ' +
-        esc(target === null ? '—' : playerName(target)) + '</span>';
+      return '<span class="chip"><b>' + esc(room) + '</b> 教室 → ' +
+        esc(target === null ? '—' : playerName(target) + '教室') + '</span>';
     });
     chips.innerHTML = cs.length ? cs.join('') : '<span class="chip">まだ票はありません</span>';
   }
@@ -911,22 +781,21 @@
     if(w){
       if(state.finalShow && state.finalShow.winner === w) return;
       var t = tallyOf('r3a');
-      function finalName(i){
-        var n = (state.players[i] == null ? '' : String(state.players[i])).trim();
-        return n === '' ? '（名前なし）' : n;
-      }
       var ranks = [];
       for(var i = 0; i < SIZE_OF.r3a; i++){
         var L = 'abc'[i];
-        ranks.push({ name: finalName(playerOf('r3a', i)) , votes: (t.counts[L] || 0), win: (w === L) });
+        var pi = playerOf('r3a', i);
+        ranks.push({ name: (pi === null ? '（名前なし）' : playerName(pi)), votes: (t.counts[L] || 0), win: (w === L) });
       }
       ranks.sort(function(x, y){ return y.votes - x.votes; });
-      state.finalShow = { winner: w, ranks: ranks, video: (state.finalVideoUrl || 'final-video.mp4'), at: Date.now() };
-      commit();
-      flashAdmin('決勝の結果を表示用に公開しました（動画の後で1〜3位と得票数が出ます）。');
+      state.finalShow = { winner: w, ranks: ranks, at: Date.now() };
+      state.rev = (Number(state.rev) || 1) + 1;
+      pushBoard();
+      flashAdmin('決勝の結果を表示用に公開しました（1〜3位と得票数が表示されます）。');
     }else if(state.finalShow){
       state.finalShow = null;
-      commit();
+      state.rev = (Number(state.rev) || 1) + 1;
+      pushBoard();
     }
   }
 
@@ -942,6 +811,7 @@
     renderVote();
     renderVoteProg();
     renderBracket();
+    updateAnnTimer();
     setTimeout(drawLines, 30);
   }
 
@@ -988,6 +858,7 @@
 
   document.getElementById('btnResetWin').addEventListener('click', function(){
     state.winners = blankWinners();
+    state.finalShow = null;
     state.rev = (Number(state.rev) || 1) + 1;
     commit();
     flashAdmin('勝敗をすべてリセットしました。');
@@ -1056,7 +927,7 @@
   document.getElementById('btnVoteReset').addEventListener('click', function(){
     var m = activeVoteMatch();
     if(!m){ return; }
-    state.votes[m] = {};
+    clearVotes(m);
     state.rev = (Number(state.rev) || 1) + 1;
     commit();
     flashAdmin(LABEL[m] + ' の票をリセットしました。');
@@ -1115,7 +986,7 @@
     state.rev = (Number(state.rev) || 1) + 1;
     commit();
     var start = Date.now(), TOTAL = 2600;
-    var slots = document.querySelectorAll('#bracket .side .nm, #players span, #voteVs .vp .nm');
+    var slots = document.querySelectorAll('#bracket .slot .nm, #players span');
     (function step(){
       var el = Date.now() - start;
       var pick = pool[Math.floor(Math.random() * pool.length)];
@@ -1124,12 +995,12 @@
         state.drum = null;
         state.players = shuffled;
         state.winners = blankWinners();
-        state.votes = {};
+        state.finalShow = null;
         state.votingOpen = false;
         state.voteEndsAt = 0;
         state.roomAnn = { revealed:true, endsAt:0 };
-        state.present = { order: shuffled.slice(), idx:0, active:false };
         state.rev = (Number(state.rev) || 1) + 1;
+        clearVotes();
         drumBusy = false; btn.disabled = false;
         commit();
         flashAdmin('組み分けを抽選しました（勝敗・票もリセット）。表示用はドラムロールのあと教室名が表示されます。');
@@ -1175,7 +1046,6 @@
     flashAdmin('カウントダウンを停止しました。');
   });
   setInterval(updateAnnTimer, 300);
-  updateAnnTimer();
 
   document.getElementById('btnClearTopic').addEventListener('click', function(){
     state.topic = '';
@@ -1197,47 +1067,6 @@
     try{ window.open(location.href.split('#')[0].replace(/\/$/, '') + '/display.html', 'tourney_display'); }catch(e){}
   });
 
-  /* 表示用からの票 */
-  window.addEventListener('message', function(e){
-    var d = e.data;
-    if(!d) return;
-    if(d.type === 'tourney-vote'){
-      var m = d.matchId, i = Number(d.voter);
-      if(MATCH_IDS.indexOf(m) < 0) return;
-      if(!(i >= 0 && i < 12)) return;
-      if(d.choice !== 'a' && d.choice !== 'b' && d.choice !== 'c') return;
-      if('abc'.indexOf(d.choice) >= SIZE_OF[m]) return;
-      if(!state.votingOpen) return;
-      state.votes[m] = state.votes[m] || {};
-      state.votes[m][i] = { choice:d.choice, at:Number(d.at) || Date.now() };
-      state.rev = (Number(state.rev) || 1) + 1;
-      save();
-      renderVote();
-      renderBracket();
-    }
-    if(d.type === 'tourney-hello'){ push(); }
-  });
-
-  /* 表示用の復帰検知 */
-  function lampCheck(){
-    /* 表示用ランプは削除済み */
-  }
-  setInterval(lampCheck, 1000);
-  lampCheck();
-
-  /* 票の取り込み（表示用が直接保存した分） */
-  setInterval(function(){
-    var s = readStore();
-    if(!s) return;
-    if((Number(s.epoch) || 0) < (Number(state.epoch) || 0)) return;
-    var merged = mergeVotes(state.votes, normalizeVotes(s.votes));
-    if(JSON.stringify(merged) !== JSON.stringify(state.votes)){
-      state.votes = merged;
-      renderVote();
-      renderBracket();
-    }
-  }, 700);
-
   /* ---------- 投票進捗（全教室の投票状況） ---------- */
   function renderVoteProg(){
     var box = document.getElementById('voteProg');
@@ -1246,10 +1075,11 @@
     var bucket = (m && state.votes[m]) ? state.votes[m] : {};
     var total = 0, voted = 0, cells = '';
     for(var i = 0; i < state.players.length; i++){
+      var nm = playerName(i);
       total++;
-      var has = !!(bucket && bucket[i] != null);
+      var has = !!(bucket && bucket[nm] != null);
       if(has) voted++;
-      cells += '<span class="' + (has ? 'v' : '') + '">' + esc(playerName(i)) + (has ? ' ✓' : '') + '</span>';
+      cells += '<span class="' + (has ? 'v' : '') + '">' + esc(nm) + (has ? ' ✓' : '') + '</span>';
     }
     var label = m ? (LABEL[m] || m) : '対戦カード待ち';
     box.innerHTML = '<div style="grid-column:1/-1;font-size:11.5px;font-weight:900;color:' + (voted === total && total > 0 ? 'var(--ok)' : 'var(--ink2)') + '">' +
@@ -1260,23 +1090,15 @@
   /* ---------- すべて初期化（リセット） ---------- */
   document.getElementById('btnResetAll').addEventListener('click', function(){
     if(!window.confirm('すべて初期化します。組み分け・勝敗・票・お題・教室発表・発表状態がすべて初期値に戻ります。よろしいですか？')) return;
-    state.players = NAMES_DEFAULT.slice();
-    state.winners = blankWinners();
-    state.votes = {};
-    state.topic = '';
-    state.votingOpen = false;
-    state.voteMatch = 'auto';
-    state.voteEndsAt = 0;
-    state.drum = null;
-    state.roomAnn = { revealed:false, endsAt:0 };
-    state.present = { order: NAMES_DEFAULT.slice(), idx:0, active:false };
+    clearVotes();
+    state = fresh();
     state.epoch = (Number(state.epoch) || 0) + 1;
     state.rev = 1;
     commit();
     flashAdmin('すべて初期化しました。表示用も自動で初期状態（全「？？」・空の対戦表）に戻ります。');
   });
 
-  /* ==== 追加機能：お題をすぐ追加・書き出し・読み込み ==== */
+  /* ==== お題をすぐ追加・書き出し・読み込み ==== */
   var addInput = document.getElementById('addTopicInput');
   function addTopic(){
     var v = (addInput.value || '').trim();
@@ -1293,7 +1115,7 @@
 
   document.getElementById('btnExport').addEventListener('click', function(){
     try{
-      var blob = new Blob([JSON.stringify(state, null, 2)], { type:'application/json' });
+      var blob = new Blob([JSON.stringify(boardOf(state), null, 2)], { type:'application/json' });
       var el = document.createElement('a');
       el.href = URL.createObjectURL(blob);
       el.download = 'tournament-data.json';
@@ -1316,6 +1138,17 @@
         }
         rows.push([LABEL[m] || m, '（合計）', t.total, '']);
       });
+      /* 教室ごとの投票先も出力 */
+      rows.push(['教室','投票した対戦','投票先','']);
+      Object.keys(state.votes || {}).forEach(function(m){
+        var b = state.votes[m] || {};
+        Object.keys(b).forEach(function(room){
+          var rec = b[room];
+          var wIdx = 'abc'.indexOf(rec.choice);
+          var tp = wIdx >= 0 ? playerOf(m, wIdx) : null;
+          rows.push([room + '教室', LABEL[m] || m, (tp === null ? '—' : playerName(tp) + '教室'), '']);
+        });
+      });
       var ch = winnerOf('r3a'), champ = '未決着';
       if(ch){ var cp = playerOf('r3a', 'abc'.indexOf(ch)); champ = (cp === null ? '未定' : playerName(cp)); }
       rows.push(['優勝', '', champ]);
@@ -1331,16 +1164,6 @@
     }catch(e){ flashAdmin('結果の書き出しに失敗しました。'); }
   });
 
-  var fvu = document.getElementById('finalVideoUrl');
-  if(fvu){
-    fvu.value = state.finalVideoUrl || 'final-video.mp4';
-    fvu.addEventListener('change', function(){
-      state.finalVideoUrl = fvu.value.trim() || 'final-video.mp4';
-      commit();
-      flashAdmin('決勝動画のURLを保存しました。');
-    });
-  }
-
   var fileIn = document.getElementById('importFile');
   document.getElementById('btnImportFile').addEventListener('click', function(){ fileIn.click(); });
   fileIn.addEventListener('change', function(){
@@ -1350,6 +1173,7 @@
     r.onload = function(){
       try{
         var dd = JSON.parse(r.result);
+        if(!dd || typeof dd !== 'object') throw new Error('bad');
         if(Array.isArray(dd.pool)){
           dd.pool.forEach(function(x){ x = String(x == null ? '' : x).trim(); if(x && state.pool.indexOf(x) < 0) state.pool.push(x); });
         }
@@ -1361,7 +1185,6 @@
           });
         }
         if(typeof dd.topic === 'string' && dd.topic.trim() !== '') state.topic = dd.topic;
-        if(dd.votes && typeof dd.votes === 'object') state.votes = mergeVotes(state.votes, normalizeVotes(dd.votes));
         state.rev = (Number(state.rev) || 1) + 1;
         commit();
         flashAdmin('データを読み込みました（お題は追加入力で統合）。');
@@ -1369,25 +1192,6 @@
       fileIn.value = '';
     };
     r.readAsText(f);
-  });
-
-  /* ==== ほかの管理タブとの同期（revが新しい方を採用） ==== */
-  window.addEventListener('storage', function(e){
-    if(e.key !== KEY || !e.newValue) return;
-    try{
-      var n = normalize(JSON.parse(e.newValue));
-      var rE2 = Number(n.epoch) || 0, lE2 = Number(state.epoch) || 0;
-      if(rE2 < lE2) return;
-      if(rE2 > lE2){ state = n; render(); return; }
-      if((Number(n.rev) || 0) <= (Number(state.rev) || 0)){
-        var mv = mergeVotes(state.votes, n.votes);
-        if(JSON.stringify(mv) !== JSON.stringify(state.votes)){ state.votes = mv; renderVote(); renderBracket(); renderVoteProg(); }
-        return;
-      }
-      n.votes = mergeVotes(state.votes, n.votes);
-      state = n;
-      render();
-    }catch(err){}
   });
 
   /* ==== ヘッダー時計 ==== */
@@ -1404,7 +1208,9 @@
     setInterval(tick, 1000);
   })();
 
+  /* ---------- 起動 ---------- */
   render();
+  initFirebase();
   window.addEventListener('resize', drawLines);
   setTimeout(drawLines, 120);
   setTimeout(drawLines, 500);
@@ -1436,8 +1242,6 @@
     </div>
   </div>
 </div>
-
-
 
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 </body>
