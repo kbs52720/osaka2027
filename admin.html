@@ -287,7 +287,7 @@
   var FB_CFG = {
     apiKey: "AIzaSyADFpRpjK5UA-hJr59_Jck9M2mw82A6GYI",
     authDomain: "tournament-9ba9b.firebaseapp.com",
-    databaseURL: "https://tournament-9ba9b-default-rtdb.firebaseio.com",
+    databaseURL: "https://tournament-9ba9b-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "tournament-9ba9b"
   };
   var CLOUD = { mode:'off', ready:false, boardRef:null, roomsRef:null, votesRef:null };
@@ -305,7 +305,25 @@
   function cloudAfter(){ try{ render(); }catch(e){} }
   function applyVotes(v){
     try{
-      state.votes = normalizeVotes(v || {});
+      /* Firebaseの票は UID単位 → 教室番号単位に変換して既存の集計ロジックへ */
+      var src = (v && typeof v === 'object' && !Array.isArray(v)) ? v : {};
+      var out = {};
+      Object.keys(src).forEach(function(mk){
+        var ent = src[mk] || {};
+        var bucket = {};
+        Object.keys(ent).forEach(function(uid){
+          var r = ent[uid];
+          if(!r || (r.choice !== 'a' && r.choice !== 'b' && r.choice !== 'c')) return;
+          var ri = Number(r.room);
+          if(!(ri >= 0 && ri < 12)) return;
+          var cur = bucket[ri];
+          if(!cur || (Number(r.at) || 0) > (Number(cur.at) || 0)){
+            bucket[ri] = { choice: r.choice, at: Number(r.at) || 0, token: uid };
+          }
+        });
+        out[mk] = bucket;
+      });
+      state.votes = normalizeVotes(out);
       votesLoaded = true;
       cloudAfter();
     }catch(e){}
@@ -343,7 +361,7 @@
       ['players','winners','topic','pool','voteMatch','votingOpen','voteMins','voteEndsAt',
        'drum','roomAnn','present','epoch','rev','finalShow'].forEach(function(k){ b[k] = state[k]; });
       CLOUD.boardRef.set(JSON.stringify(b));
-      if(roomsLoaded) CLOUD.roomsRef.set(state.registrations || {});
+      /* rooms は表示用端末だけが書き込みます（管理用は上書きしない） */
       if(votesLoaded && !Object.keys(state.votes || {}).length) CLOUD.votesRef.remove();
     }catch(e){}
   }
@@ -369,35 +387,58 @@
       a.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
       var f = document.createElement('script');
       f.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js';
+      var g = document.createElement('script');
+      g.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js';
       var n = 0;
-      function fail(){
+      var retried = false;
+      function fail(why){
+        if(!retried){ retried = true; startSdk(FB_CFG.databaseURL); return; } /* 一度だけ再試行 */
         CLOUD.mode = 'off';
         CLOUD.ready = true;
-        setCloudStatus('Firebase接続エラー（DB作成・ルール設定を確認）', 'err');
+        setCloudStatus('Firebase接続エラー(' + (why || '理由不明') + ')', 'err');
       }
       function done(){
-        if(++n < 2) return;
+        if(++n < 3) return;
         try{
           firebase.initializeApp(FB_CFG);
           CLOUD.mode = 'fb';
-          CLOUD.boardRef = firebase.database().ref('tourney/board');
-          CLOUD.roomsRef = firebase.database().ref('tourney/rooms');
-          CLOUD.votesRef = firebase.database().ref('tourney/votes');
-          CLOUD.boardRef.on('value', function(snap){
-            var v = snap.val();
-            if(v){ cloudPull(v); }
-            else{ CLOUD.ready = true; cloudPush(); }
-          }, function(){ fail(); });
-          CLOUD.votesRef.on('value', function(snap){ applyVotes(snap.val()); }, function(){});
-          CLOUD.roomsRef.on('value', function(snap){ applyRoomsA(snap.val()); }, function(){});
-          try{ firebase.database().ref('tourney/state').remove(); }catch(e){} /* 旧形式の票入りデータを削除 */
-        }catch(e){ fail(); }
+          window.__onAdminAuth = function(){ attachCloudRefsA(); };
+          try{
+            firebase.auth().onAuthStateChanged(function(u){
+              var uid0 = u ? String(u.email || '').split('@')[0].toLowerCase() : '';
+              if(u && /^admin/.test(uid0)){
+                window.__adminAuthed = true;
+                try{ var ge = document.getElementById('gate'); if(ge) ge.style.display = 'none'; }catch(e3){}
+                attachCloudRefsA();
+              }
+            });
+          }catch(e2){ fail('認証監視:' + (e2 && e2.message || e2)); }
+        }catch(e){ fail('初期化:' + (e && e.message || e)); }
       }
-      a.onload = done; f.onload = done;
-      a.onerror = fail; f.onerror = fail;
-      document.head.appendChild(a); document.head.appendChild(f);
+      a.onload = done; f.onload = done; g.onload = done;
+      a.onerror = function(){ fail('スクリプト読込失敗(app)'); };
+      f.onerror = function(){ fail('スクリプト読込失敗(database)'); };
+      g.onerror = function(){ fail('スクリプト読込失敗(auth)'); };
+      document.head.appendChild(a); document.head.appendChild(f); document.head.appendChild(g);
     }
     probeNext();
+  }
+  function attachCloudRefsA(){
+    try{
+      CLOUD.boardRef = firebase.database().ref('tourney/board');
+      CLOUD.roomsRef = firebase.database().ref('tourney/rooms');
+      CLOUD.votesRef = firebase.database().ref('tourney/votes');
+      CLOUD.boardRef.on('value', function(snap){
+        CLOUD.ready = true;
+        setCloudStatus('Firebase接続中（全端末リアルタイム）', 'ok');
+        var v = snap.val();
+        if(v){ cloudPull(v); }
+        else{ cloudPush(); }
+      }, function(){ setCloudStatus('同期エラー（ルール設定を確認）', 'err'); });
+      CLOUD.votesRef.on('value', function(snap){ applyVotes(snap.val()); }, function(){});
+      CLOUD.roomsRef.on('value', function(snap){ applyRoomsA(snap.val()); }, function(){});
+      try{ firebase.database().ref('tourney/state').remove(); }catch(e){} /* 旧形式の票入りデータを削除 */
+    }catch(e){}
   }
   (function(){
     fbReady();
@@ -1405,6 +1446,7 @@
   <div class="gate-card">
     <div class="gate-t">管理用パスワード</div>
     <div class="gate-s">管理用をひらくにはパスワードが必要です</div>
+    <input id="gateId" type="text" placeholder="ID（例：admin）" autocomplete="username" style="margin-bottom:8px">
     <input id="gatePass" type="password" placeholder="パスワード" autocomplete="off">
     <button class="gate-btn" id="gateGo" type="button">ロック解除</button>
     <div id="gateMsg"></div>
@@ -1413,36 +1455,29 @@
 <script>
 (function(){
   'use strict';
-  var PASS_KEY = 'tourney_gate_pass', UNLOCK_KEY = 'tourney_gate_ok';
-  function ph(s){
-    var x = 5381; s = String(s);
-    for(var i = 0; i < s.length; i++){ x = ((x << 5) + x + s.charCodeAt(i)) >>> 0; }
-    return x.toString(16);
-  }
-  window.__ph = ph;
+  window.__ph = function(s){ var x = 5381; s = String(s); for(var i = 0; i < s.length; i++){ x = ((x << 5) + x + s.charCodeAt(i)) >>> 0; } return x.toString(16); };
   var gate = document.getElementById('gate');
-  function unlocked(){
-    try{ return sessionStorage.getItem(UNLOCK_KEY) === '1'; }catch(e){ return false; }
+  function err(t){
+    var m = document.getElementById('gateMsg');
+    if(m){ m.textContent = t; m.style.color = '#b03a34'; }
   }
   function tryUnlock(){
-    var v = document.getElementById('gatePass').value || '';
-    var stored = null;
-    try{ stored = localStorage.getItem(PASS_KEY); }catch(e){}
-    if(v && ph(v) === (stored || ph('osaka'))){
-      try{ sessionStorage.setItem(UNLOCK_KEY, '1'); }catch(e){}
-      gate.style.display = 'none';
-      document.getElementById('gateMsg').textContent = '';
-    }else{
-      document.getElementById('gateMsg').textContent = 'パスワードが違います。';
-      try{ document.getElementById('gatePass').select(); }catch(e){}
-    }
+    var idEl = document.getElementById('gateId');
+    var pwEl = document.getElementById('gatePass');
+    var gid = String((idEl && idEl.value) || '').trim().toLowerCase();
+    var pw = String((pwEl && pwEl.value) || '');
+    if(!gid || !pw){ err('IDとパスワードを入力してください。'); return; }
+    if(!/^admin[0-9]*$/.test(gid)){ err('管理者IDでログインしてください（例：admin）。'); return; }
+    try{
+      var fb = window.firebase;
+      if(!fb || !fb.auth){ err('Firebaseに接続できません。通信環境をご確認ください。'); return; }
+      fb.auth().signInWithEmailAndPassword(gid + '@tournament.local', pw).then(function(){
+        gate.style.display = 'none'; /* 本体スクリプトの onAuthStateChanged が同期を開始します */
+      }).catch(function(){ err('ログインできませんでした。ID・パスワードをご確認ください。'); });
+    }catch(e){ err('Firebaseに接続できません。'); }
   }
   document.getElementById('gateGo').addEventListener('click', tryUnlock);
   document.getElementById('gatePass').addEventListener('keydown', function(e){ if(e.key === 'Enter') tryUnlock(); });
-  if(!unlocked()){
-    gate.style.display = 'flex';
-    setTimeout(function(){ try{ document.getElementById('gatePass').focus(); }catch(e){} }, 60);
-  }
 })();
 </script>
 

@@ -225,6 +225,13 @@
   .room-pick-title{font-size:17px;font-weight:900;color:#1c2330}
   .room-pick-sub{font-size:12px;font-weight:700;color:#79818f;margin:6px 0 14px}
   .room-pick .cls{padding:9px 3px;font-size:12px}
+  .lg-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+  .lg-btn{padding:12px 4px;font:inherit;font-size:14px;font-weight:800;color:#1c2330;
+    border:1px solid #c9d0da;border-radius:10px;background:#fff;cursor:pointer}
+  .lg-btn:hover{border-color:var(--accent);background:#f4f7fb}
+  .login-in{width:100%;margin-top:8px;padding:10px 12px;font:inherit;font-size:14px;font-weight:800;
+    color:#1c2330;border:1px solid #c9d0da;border-radius:10px;background:#fff}
+  .login-in:focus{outline:none;border-color:var(--accent)}
   .exit-btn{margin-top:8px;font:inherit;font-size:12px;font-weight:900;color:#fff;background:#c0392b;border:1px solid #a53125;border-radius:999px;padding:6px 18px;cursor:pointer}
   .exit-btn:hover{background:#a53125}
   /* ヘッダー: 教室表示 */
@@ -248,7 +255,7 @@
     <div class="hdr-room">
       <span class="hdr-room-label">教室</span>
       <span class="hdr-room-name" id="hdrRoom">未選択</span>
-      <button type="button" class="reset-room" id="btnResetRoom">教室設定をリセットする</button>
+      <button type="button" class="reset-room" id="btnResetRoom">ログアウト</button>
       <span class="reg-notice hdr" id="regNotice">複数の端末でアクセスしています。リセットすると選択している教室情報を消せます。</span>
     </div>
   </header>
@@ -280,14 +287,20 @@
 </div>
   </section>
 
-  <div class="room-pick" id="roomPick" role="dialog" aria-label="教室選択">
+  <div class="room-pick" id="loginOv" role="dialog" aria-label="ログイン">
     <div class="room-pick-card">
-      <div class="room-pick-title">あなたの教室を選択してください</div>
-      <div class="room-pick-sub">この端末で操作する教室を12教室の中から選んでください。選んだ教室で投票します。</div>
-      <div class="cls-grid" id="pickGrid"></div>
-      <div class="reg-notice" id="pickNotice">複数の端末でアクセスしています。別の教室を選ぶか、退出してください。</div>
-      <button type="button" class="exit-btn" id="btnPickExit" style="display:none">退出</button>
+      <div class="room-pick-title">教室を選択してください</div>
+      <div class="room-pick-sub">自分の教室のボタンを押すだけでログインできます。</div>
+      <div class="lg-grid" id="loginGrid"></div>
+      <div class="reg-notice" id="loginErr"></div>
+      <button type="button" class="exit-btn" id="btnLoginManual" style="margin-top:10px">IDを手動入力する</button>
+      <div id="loginManual" style="display:none">
+        <input class="login-in" id="loginId" type="text" placeholder="教室名（例：梅田）" autocomplete="username">
+        <input class="login-in" id="loginPw" type="password" placeholder="パスワード" autocomplete="current-password">
+        <button type="button" class="exit-btn" id="btnLogin" style="display:block;width:100%;margin-top:12px">ログイン</button>
+      </div>
     </div>
+  </div>
   </div>
   <div class="vidwrap" id="vidWrap">
     <video id="vidFinal" src="result.mp4" muted playsinline preload="auto"></video>
@@ -331,7 +344,7 @@
   var FB_CFG = {
     apiKey: "AIzaSyADFpRpjK5UA-hJr59_Jck9M2mw82A6GYI",
     authDomain: "tournament-9ba9b.firebaseapp.com",
-    databaseURL: "https://tournament-9ba9b-default-rtdb.firebaseio.com",
+    databaseURL: "https://tournament-9ba9b-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "tournament-9ba9b"
   };
   var CLOUD = { mode:'off', ready:false, boardRef:null, roomsRef:null, votesRef:null };
@@ -372,6 +385,7 @@
         pendingReg = null;
       }
       state.registrations = r;
+      flushPendingReg();
       cloudAfter();
     }catch(e){}
   }
@@ -382,8 +396,17 @@
       else CLOUD.roomsRef.child(room).remove();
     }catch(e){}
   }
+  var regRetries = 0;
+  function flushPendingReg(){
+    if(!pendingReg || !CLOUD.roomsRef) return;
+    var rr = state.registrations || {};
+    if(rr[pendingReg] && rr[pendingReg].token === myToken){ pendingReg = null; regRetries = 0; return; }
+    if(regRetries++ > 6) return;
+    regRoom(pendingReg, true); /* 接続完了前に選択した場合はここで書き込む */
+  }
   function pushVote(m, idx, rec){
-    try{ if(CLOUD.votesRef) CLOUD.votesRef.child(m).child(String(idx)).set(rec); }catch(e){}
+    /* 票は認証した自分のUIDノードに書き込む（他教室の票ノードはルールで触れない） */
+    try{ if(CLOUD.votesRef && myToken) CLOUD.votesRef.child(m).child(String(myToken)).set(rec); }catch(e){}
   }
   function cloudPush(){ /* 表示用は公開状態を書きません（管理用だけが書きます） */ }
   function fbReady(){
@@ -408,32 +431,35 @@
       a.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js';
       var f = document.createElement('script');
       f.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js';
+      var g = document.createElement('script');
+      g.src = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js';
       var n = 0;
-      function fail(){
+      var retried = false;
+      function fail(why){
+        if(!retried){ retried = true; startSdk(FB_CFG.databaseURL); return; } /* 一度だけ再試行 */
         CLOUD.mode = 'off';
         CLOUD.ready = true;
-        setCloudStatus('Firebase接続エラー（DB作成・ルール設定を確認）', 'err');
+        setCloudStatus('Firebase接続エラー(' + (why || '理由不明') + ')', 'err');
+        try{ loginOvShow(true); showLoginErr('Firebaseに接続できません。通信環境をご確認ください。（' + (why || '') + '）'); }catch(e){}
       }
       function done(){
-        if(++n < 2) return;
+        if(++n < 3) return;
         try{
           firebase.initializeApp(FB_CFG);
           CLOUD.mode = 'fb';
-          CLOUD.boardRef = firebase.database().ref('tourney/board');
-          CLOUD.roomsRef = firebase.database().ref('tourney/rooms');
-          CLOUD.votesRef = firebase.database().ref('tourney/votes');
-          CLOUD.boardRef.on('value', function(snap){
-            var v = snap.val();
-            if(v){ applyBoard(v); }
-            else{ CLOUD.ready = true; }
-          }, function(){ fail(); });
-          CLOUD.roomsRef.on('value', function(snap){ applyRooms(snap.val()); }, function(){});
-          CLOUD.votesRef = CLOUD.votesRef; /* 票は書き込み専用（読み込まない） */
-        }catch(e){ fail(); }
+          try{
+            firebase.auth().onAuthStateChanged(function(u){
+              if(u){ applyAuthUser(u); attachCloudRefs(); }
+              else if(!myRoom){ loginOvShow(true); }
+            });
+          }catch(e2){ fail('認証監視:' + (e2 && e2.message || e2)); }
+        }catch(e){ fail('初期化:' + (e && e.message || e)); }
       }
-      a.onload = done; f.onload = done;
-      a.onerror = fail; f.onerror = fail;
-      document.head.appendChild(a); document.head.appendChild(f);
+      a.onload = done; f.onload = done; g.onload = done;
+      a.onerror = function(){ fail('スクリプト読込失敗(app)'); };
+      f.onerror = function(){ fail('スクリプト読込失敗(database)'); };
+      g.onerror = function(){ fail('スクリプト読込失敗(auth)'); };
+      document.head.appendChild(a); document.head.appendChild(f); document.head.appendChild(g);
     }
     probeNext();
   }
@@ -912,7 +938,7 @@
       return;
     }
     if(voter === null){
-      flash('先に教室を選択してください。', 'warn');
+      flash('先に教室ログインをしてください。', 'warn');
       return;
     }
     var regsV = state.registrations || {};
@@ -928,7 +954,7 @@
     }
     var now = Date.now();
     var before = myVote(m);
-    var rec = { choice: side, at: now, token: myToken };
+    var rec = { choice: side, at: now, room: voter, token: myToken };
     /* 自分の票だけを Firebase の votes ノードへ直書き（他の票は読まない・見えない） */
     pushVote(m, voter, rec);
     myVotes[m] = { choice: side, room: voter };
@@ -955,42 +981,120 @@
 
 
 
-  document.getElementById('pickGrid').addEventListener('click', function(e){
-    var b = e.target.closest ? e.target.closest('.cls') : null;
-    if(!b) return;
-    var raC = state.roomAnn || { revealed:false };
-    if(!raC.revealed) return;
-    var regsC = state.registrations || (state.registrations = {});
-    var nmC = baseName(Number(b.dataset.i));
-    if(regsC[nmC] && regsC[nmC].token && regsC[nmC].token !== myToken){
-      pickConflict = true;
-      flash('複数の端末でアクセスしています。別の教室を選ぶか、退出してください。', 'warn');
-      render();
-      return;
+  /* ==== 教室ログイン（Firebase Authentication：ID＋パスワード） ==== */
+  var ROOM_IDS = { umeda:'梅田', kyobashi:'京橋', shinosaka:'新大阪', tennoji:'天王寺', neyagawa:'寝屋川',
+    hirakata:'枚方', kadoma:'門真', takatsuki:'高槻', hommachi:'本町', matsubara:'松原',
+    hankyuibaraki:'阪急茨木', jribaraki:'JR茨木' };
+  function loginOvShow(on){
+    var ov = document.getElementById('loginOv');
+    if(ov) ov.className = 'room-pick' + (on ? ' show' : '');
+  }
+  function showLoginErr(msg){
+    var el = document.getElementById('loginErr');
+    if(!el) return;
+    el.textContent = msg || '';
+    el.className = 'reg-notice' + (msg ? ' show' : '');
+  }
+  function attachCloudRefs(){
+    try{
+      CLOUD.boardRef = firebase.database().ref('tourney/board');
+      CLOUD.roomsRef = firebase.database().ref('tourney/rooms');
+      CLOUD.votesRef = firebase.database().ref('tourney/votes');
+      CLOUD.boardRef.on('value', function(snap){
+        CLOUD.ready = true;
+        setCloudStatus('Firebase接続中（全端末リアルタイム）', 'ok');
+        flushPendingReg();
+        var v = snap.val();
+        if(v){ applyBoard(v); }
+      }, function(){ setCloudStatus('同期エラー（ルール設定を確認）', 'err'); });
+      CLOUD.roomsRef.on('value', function(snap){ applyRooms(snap.val()); }, function(){});
+    }catch(e){}
+  }
+  function applyAuthUser(u){
+    try{
+      if(!u || !u.email) return;
+      var id = String(u.email).split('@')[0].toLowerCase();
+      var room = ROOM_IDS[id] || null;
+      if(!room){
+        showLoginErr(id.indexOf('admin') === 0 ? 'このIDは管理用です。表示用ではログインできません。' : 'IDまたはパスワードが違います。');
+        try{ firebase.auth().signOut(); }catch(e2){}
+        return;
+      }
+      myToken = u.uid;
+      try{ localStorage.setItem(TOKEN_KEY, myToken); }catch(e2){}
+      myRoom = room; manualUnbound = false; pickConflict = false;
+      voter = roomIndexByName(room);
+      choice = myVote(activeVoteMatch()) || null;
+      try{ localStorage.setItem(ROOM_KEY, room); }catch(e2){}
+      pendingReg = room;
+      flushPendingReg();
+      loginOvShow(false);
+      showLoginErr('');
+      try{ render(); renderVote(); }catch(e2){} /* ヘッダーの教室表示も即時更新 */
+    }catch(e){}
+  }
+  /* 各教室アカウントに設定した共通パスワード（数字6桁以上・Firebaseの最低文字数は6） */
+  var ROOM_PW = '000000'; /* ← Firebaseのパスワードと同じ値に書き換えてください */
+  function doLoginCred(key, pw){
+    showLoginErr('');
+    try{
+      if(typeof firebase === 'undefined' || !firebase.auth){
+        showLoginErr('Firebaseに接続できません。通信環境をご確認ください。'); return;
+      }
+      firebase.auth().signInWithEmailAndPassword(key + '@tournament.local', pw).then(function(cred){
+        applyAuthUser(cred.user);
+      }).catch(function(){
+        showLoginErr('ログインできませんでした。ID・パスワードをご確認ください。');
+      });
+    }catch(e){
+      showLoginErr('Firebaseに接続できません。通信環境をご確認ください。');
     }
-    releaseMyRooms(nmC);
-    regsC[nmC] = { token: myToken, at: Date.now() };
-    pendingReg = nmC;
-    regRoom(nmC, true);
-    myRoom = nmC;
-    try{ localStorage.setItem(ROOM_KEY, myRoom); }catch(e2){}
-    try{ localStorage.setItem(KEY, JSON.stringify(state)); }catch(e2){}
-    cloudPush();
-    bcMsg({ type:'tourney-reg', room:nmC, token:myToken });
-    pickConflict = false; manualUnbound = false;
-    voter = roomIndexByName(nmC);
-    choice = null;
-    render();
-    flash(playerName(voter) + ' を選択しました。この教室で投票できます。', 'ok');
+  }
+  function doLogin(){
+    var idEl = document.getElementById('loginId');
+    var pwEl = document.getElementById('loginPw');
+    /* 全角英数も全角数字も受け付ける（NFKC正規化・空白除去） */
+    var raw = String((idEl && idEl.value) || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase();
+    var pw = String((pwEl && pwEl.value) || '').normalize('NFKC');
+    if(!raw || !pw){ showLoginErr('IDとパスワードを入力してください。'); return; }
+    var key = null;
+    if(ROOM_IDS[raw]) key = raw;
+    else{ for(var k in ROOM_IDS){ if(ROOM_IDS[k].toLowerCase() === raw){ key = k; break; } } }
+    if(!key){ showLoginErr('IDまたはパスワードが違います。'); return; }
+    doLoginCred(key, pw);
+  }
+  function buildLoginGrid(){
+    var g = document.getElementById('loginGrid');
+    if(!g || g.children.length) return;
+    var h = '';
+    Object.keys(ROOM_IDS).forEach(function(k){ h += '<button type="button" class="lg-btn" data-id="' + k + '">' + esc(ROOM_IDS[k]) + '</button>'; });
+    g.innerHTML = h;
+    g.addEventListener('click', function(ev){
+      var b = ev.target && ev.target.closest ? ev.target.closest('.lg-btn') : null;
+      if(!b) return;
+      doLoginCred(b.getAttribute('data-id'), ROOM_PW);
+    });
+  }
+  buildLoginGrid();
+  var lmEl = document.getElementById('btnLoginManual');
+  if(lmEl) lmEl.addEventListener('click', function(){
+    var m = document.getElementById('loginManual');
+    if(m) m.style.display = (m.style.display === 'none') ? 'block' : 'none';
   });
+  var lbEl = document.getElementById('btnLogin');
+  if(lbEl) lbEl.addEventListener('click', doLogin);
+  var lpEl = document.getElementById('loginPw');
+  if(lpEl) lpEl.addEventListener('keydown', function(e){ if(e.key === 'Enter') doLogin(); });
 
   function doExitRoom(){
+    try{ if(typeof firebase !== 'undefined' && firebase.auth) firebase.auth().signOut(); }catch(e){}
     releaseMyRooms(null);
     myRoom = null; voter = null; choice = null; pickConflict = false; manualUnbound = true;
     try{ localStorage.removeItem(ROOM_KEY); }catch(e){}
     setRegNotice(false);
+    loginOvShow(true);
     render();
-    flash('教室設定をリセットしました。あらためて教室を選択してください。', 'ok');
+    flash('ログアウトしました。', 'ok');
   }
   var exEl = document.getElementById('btnExitRoom');
   if(exEl) exEl.addEventListener('click', doExitRoom);
@@ -1111,6 +1215,12 @@
   }
   var pickConflict = false;
   var manualUnbound = false; /* リセット後〜再選択まで自動採用しない */
+  var cloudDeadline = Date.now() + 4000;
+  function cloudSettled(){ return CLOUD.ready || Date.now() > cloudDeadline; }
+  /* 接続完了（または接続不能の確定）時に教室選択の表示を再判定する */
+  setTimeout(function(){ try{ if(!CLOUD.ready) render(); }catch(e){} }, 4150);
+  /* ログイン済みが確認できない場合は必ずログイン画面を出す（SDK読込失敗環境の保険） */
+  setTimeout(function(){ try{ if(!myRoom) loginOvShow(true); }catch(e){} }, 4200);
   function conflictOn(){
     return !!(myRoom && state.registrations && state.registrations[myRoom] &&
       state.registrations[myRoom].token && state.registrations[myRoom].token !== myToken);
@@ -1134,12 +1244,13 @@
         var idxA = roomIndexByName(ownReg);
         if(idxA >= 0){ voter = idxA; choice = myVote(activeVoteMatch()) || null; }
       }
-    }else if(myRoom){
+    }else if(myRoom && !pendingReg){
+      /* ログイン直後は rooms への登録反映を待つ間（pendingReg中）は表示を維持 */
       myRoom = null; voter = null; choice = null;
       try{ localStorage.removeItem(ROOM_KEY); }catch(e){}
     }
     var conf = conflictOn();
-    var showPick = !!(ra.revealed && !myRoom && !conf);
+    var showPick = false; /* 教室はログインIDで確定（選択ピッカーは廃止） */
     var pick = document.getElementById('roomPick');
     if(pick) pick.className = 'room-pick' + (showPick ? ' show' : '');
     if(showPick){
