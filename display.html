@@ -410,7 +410,7 @@
   }
   function cloudPush(){ /* 表示用は公開状態を書きません（管理用だけが書きます） */ }
   function fbReady(){
-    setCloudStatus('Firebaseに接続中…', '');
+    setCloudStatus('ログインすると接続します（教室のボタンを押してください）', '');
     var urls = [
       FB_CFG.databaseURL,
       String(FB_CFG.databaseURL).replace('default-rtdb.firebaseio.com', 'default-rtdb.asia-southeast1.firebasedatabase.app')
