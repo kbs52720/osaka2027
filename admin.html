@@ -158,6 +158,22 @@
 </style>
 </head>
 <body>
+<!-- 初期ロック：初回のみ ID とパスワードを入力 -->
+<div class="gate" id="adminGate" role="dialog" aria-modal="true" aria-label="管理用ログイン">
+  <form class="gate-card" id="gateForm" autocomplete="off">
+    <span class="gate-mark">管理用</span>
+    <div class="gate-title">大阪ブロック年末会議　対応トーナメント</div>
+    <div class="gate-sub">操作するには ID とパスワードを入力してください（初回のみ）。</div>
+    <label class="gate-lb" for="gateUser">ID</label>
+    <input class="gate-in" id="gateUser" type="text" placeholder="ID" autocomplete="username">
+    <label class="gate-lb" for="gatePass">パスワード</label>
+    <input class="gate-in" id="gatePass" type="password" placeholder="パスワード" autocomplete="current-password">
+    <div class="gate-err" id="gateErr"></div>
+    <button class="btn primary gate-btn" id="btnGateOk" type="submit">操作開始</button>
+    <div class="gate-hint">この端末では次回から自動で開きます。ヘッダーの「ロック」を押すと、もう一度入力が必要になります。</div>
+  </form>
+</div>
+
 <div class="app">
 
   <header class="top">
@@ -169,6 +185,7 @@
       <span id="cloudStatus" style="font:800 12px/1.4 Inter,'Yu Gothic UI',sans-serif;padding:6px 12px;border-radius:999px;border:1px solid #d9dee6;background:#fff;color:#79818f;white-space:nowrap">同期: 確認中…</span>
       <span id="hdrClock" style="font:900 24px/1 Inter,'Yu Gothic UI',sans-serif;color:#14161a;letter-spacing:.02em;white-space:nowrap"></span>
       <button class="btn" id="btnOpen">表示用を新しいタブでひらく</button>
+      <button class="btn ghost" id="btnLock" title="もう一度ロックする">ロック</button>
     </div>
   </header>
 
@@ -284,6 +301,61 @@
       b.style.background = kind === 'ok' ? '#f2fbf6' : (kind === 'err' ? '#fff6f5' : '#fff');
     }catch(e){}
   }
+
+  /* ================= 管理用ロック（初回のみ入力） =================
+     ID とパスワードが合えば操作開始。一度通ればこの端末では次回から自動で開く。
+     変更するときは下の GATE_ID / GATE_PASS を書き換えてください。 */
+  var GATE_ID = 'osaka';
+  var GATE_PASS = 'osaka2026';
+  var GATE_KEY = 'tourney_admin_unlocked_v1';
+  function gateUnlocked(){
+    try{ return localStorage.getItem(GATE_KEY) === '1'; }catch(e){ return false; }
+  }
+  function setGate(on){
+    var g = document.getElementById('adminGate');
+    if(!g) return;
+    g.className = 'gate' + (on ? ' show' : '');
+    try{ document.body.className = on ? 'gate-lock' : ''; }catch(e){}
+  }
+  function initGate(){
+    if(gateUnlocked()){ setGate(false); return; }
+    setGate(true);
+    var form = document.getElementById('gateForm');
+    var ui = document.getElementById('gateUser');
+    var pi = document.getElementById('gatePass');
+    var er = document.getElementById('gateErr');
+    var card0 = document.querySelector('#adminGate .gate-card');
+    try{ if(ui) ui.focus(); }catch(e){}
+    function fail(msg){
+      if(er) er.textContent = msg;
+      if(card0){
+        card0.classList.remove('shake');
+        void card0.offsetWidth;
+        card0.classList.add('shake');
+      }
+      if(pi){ pi.value = ''; }
+      try{ if(pi) pi.focus(); }catch(e){}
+    }
+    function submit(){
+      var u = ((ui && ui.value) || '').trim().toLowerCase();
+      var p = (pi && pi.value) || '';
+      if(u !== GATE_ID || p !== GATE_PASS){ fail('ID または パスワードが正しくありません。'); return; }
+      if(er) er.textContent = '';
+      try{ localStorage.setItem(GATE_KEY, '1'); }catch(e){}
+      setGate(false);
+    }
+    if(form) form.addEventListener('submit', function(e){ e.preventDefault(); submit(); });
+    var ok = document.getElementById('btnGateOk');
+    if(ok) ok.addEventListener('click', function(e){ e.preventDefault(); submit(); });
+  }
+  (function(){
+    var lk = document.getElementById('btnLock');
+    if(!lk) return;
+    lk.addEventListener('click', function(){
+      try{ localStorage.removeItem(GATE_KEY); }catch(e){}
+      try{ location.reload(); }catch(e){}
+    });
+  })();
 
   /* ================= 設定 ================= */
   var POOL_DEFAULT = [
@@ -1209,6 +1281,7 @@
   })();
 
   /* ---------- 起動 ---------- */
+  initGate();
   render();
   initFirebase();
   window.addEventListener('resize', drawLines);
@@ -1229,6 +1302,51 @@
   #confirmModal .cm-msg{font-size:16px;font-weight:800;color:var(--ink);line-height:1.5}
   #confirmModal .cm-note{margin-top:8px;font-size:12.5px;font-weight:700;color:#b34700}
   #confirmModal .cm-btns{display:flex;gap:8px;justify-content:flex-end;margin-top:18px}
+
+  /* ==== 初期ロック（ID・パスワード） ==== */
+  .gate{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:20px;
+    background:radial-gradient(circle at 50% 30%,#243056 0%,#0b1020 72%)}
+  .gate.show{display:flex}
+  body.gate-lock{overflow:hidden}
+  .gate-card{width:min(94vw,420px);background:#fff;border-radius:20px;padding:26px 28px 22px;
+    box-shadow:0 30px 90px rgba(0,0,0,.5);display:flex;flex-direction:column}
+  .gate-card.shake{animation:gateShake .32s}
+  @keyframes gateShake{0%,100%{transform:translateX(0)}25%{transform:translateX(-9px)}75%{transform:translateX(9px)}}
+  .gate-mark{align-self:flex-start;font-size:10px;font-weight:900;letter-spacing:.2em;color:#fff;
+    background:var(--accent);border-radius:999px;padding:4px 12px}
+  .gate-title{font-size:16px;font-weight:900;color:var(--ink);margin:12px 0 4px;letter-spacing:.04em}
+  .gate-sub{font-size:11.5px;font-weight:700;color:var(--muted);line-height:1.6;margin-bottom:12px}
+  .gate-lb{font-size:10px;font-weight:900;letter-spacing:.14em;color:var(--muted);margin:8px 0 4px}
+  .gate-in{font:inherit;font-size:15px;font-weight:800;color:var(--ink);border:1px solid var(--line2);
+    border-radius:10px;padding:11px 12px;background:#fff}
+  .gate-in:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(43,87,214,.12)}
+  .gate-err{min-height:18px;font-size:12px;font-weight:800;color:#b03a34;margin-top:8px}
+  .gate-btn{margin-top:4px;padding:12px}
+  .gate-hint{margin-top:10px;font-size:10.5px;font-weight:700;color:var(--dim);line-height:1.5}
+
+  /* ==== トーナメント表：表示用と同じ見た目 ==== */
+  .bracket-card{background:transparent;border:0;box-shadow:none;padding:0}
+  .bracket-card .card-head{padding:0 4px 7px;margin-bottom:0}
+  .brwrap{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px 18px;margin-bottom:0;
+    box-shadow:0 1px 2px rgba(16,24,40,.04),0 12px 28px -18px rgba(16,24,40,.22);overflow-x:auto;overflow-y:hidden}
+  .lines path{stroke:#b7c1d1;stroke-width:3.4;stroke-linejoin:round;stroke-linecap:round}
+  .lines path.on{stroke:var(--accent);stroke-opacity:.85;stroke-width:5}
+  .bracket .rlabels .round-label .en{font-size:9.5px;letter-spacing:.22em}
+  .bracket .rlabels .round-label .cnt{font-size:10px;letter-spacing:.04em}
+  .bracket .cell .match{width:100%;flex:none;min-height:0;display:flex;flex-direction:column;
+    justify-content:center;gap:2px;overflow:hidden}
+  .match{gap:4px}
+  .mtag{font-size:9px}
+  .mtag .badge{font-size:8px}
+  .slot{gap:8px;padding:7px 10px;border-radius:7px;border:1px solid #f0f2f5;border-left:3px solid #e6e9ee;
+    background:#fff;min-height:34px;font-size:12.5px;font-weight:700;color:var(--ink2)}
+  .slot:hover:not(:disabled){border-color:#c9d2e0;border-left-color:#c9d2e0;background:#f8fafd}
+  .match[data-size="3"] .slot{min-height:31px;padding:6px 10px}
+  .slot .cr{width:15px;font-size:12px}
+  .slot .nm{flex:1;font-size:clamp(12.5px,1.02vw,17px);font-weight:700;color:var(--ink2);letter-spacing:.01em}
+  .match[data-size="3"] .slot .nm{font-size:clamp(12px,.95vw,16px)}
+  .slot.win .nm{font-weight:800}
+  .champ .nm{font-size:15px}
 </style>
 <div id="confirmModal" style="display:none">
   <div class="cm-back"></div>
@@ -1242,7 +1360,6 @@
     </div>
   </div>
 </div>
-
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>

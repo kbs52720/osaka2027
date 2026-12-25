@@ -264,8 +264,65 @@
   .exit-btn.ok{background:#137a4c;border-color:#137a4c}
   .exit-btn.ok:hover{background:#0f6540}
   .confirm-note{font-size:11px;font-weight:700;line-height:1.55;color:#79818f;margin-top:8px}
-  .finalov{background:rgba(6,9,18,.86)}
-  .final-res{display:flex;width:min(92vw,520px);min-width:0}
+  .finalov{background:radial-gradient(ellipse at 50% 42%, #1c2748 0%, #070a14 62%, #03050b 100%);overflow:hidden}
+  .finalov::before,.finalov::after{content:'';position:absolute;inset:-45%;z-index:0;pointer-events:none}
+  .finalov::before{
+    background:conic-gradient(from 0deg at 50% 50%,
+      rgba(255,214,102,.26) 0deg, transparent 16deg, transparent 40deg, rgba(255,214,102,.20) 58deg,
+      transparent 76deg, transparent 100deg, rgba(255,214,102,.26) 118deg, transparent 136deg,
+      transparent 160deg, rgba(255,214,102,.20) 178deg, transparent 196deg, transparent 220deg,
+      rgba(255,214,102,.26) 238deg, transparent 256deg, transparent 280deg, rgba(255,214,102,.20) 298deg,
+      transparent 316deg, transparent 340deg, rgba(255,214,102,.26) 360deg);
+    animation:frSpin 24s linear infinite;opacity:.9}
+  .finalov::after{background:radial-gradient(circle at 50% 44%, rgba(255,228,140,.34) 0%, rgba(255,228,140,0) 46%);
+    animation:frGlow 3s ease-in-out infinite}
+  @keyframes frSpin{to{transform:rotate(360deg)}}
+  @keyframes frGlow{0%,100%{opacity:.55}50%{opacity:1}}
+  .fx-canvas{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+  .final-res{position:relative;z-index:3;display:flex;width:min(94vw,720px);min-width:0;flex-direction:column;gap:10px;
+    background:linear-gradient(160deg,rgba(255,255,255,.99),rgba(236,242,252,.97));
+    border:2px solid rgba(255,214,102,.9);border-radius:26px;padding:24px 30px 22px;
+    box-shadow:0 0 0 8px rgba(255,214,102,.10),0 34px 100px rgba(0,0,0,.62),0 0 130px rgba(255,196,60,.38);
+    animation:frCardIn .8s cubic-bezier(.16,1.3,.3,1) both}
+  @keyframes frCardIn{0%{opacity:0;transform:scale(.6) translateY(44px)}62%{opacity:1;transform:scale(1.045)}100%{opacity:1;transform:none}}
+  .fr-title{font-size:clamp(26px,3.4vw,44px);font-weight:900;text-align:center;letter-spacing:.12em;line-height:1.25;
+    color:#7a5200;text-shadow:0 0 22px rgba(255,196,60,.95),0 2px 0 rgba(255,214,102,.95);
+    animation:frTitlePop .9s cubic-bezier(.16,1.35,.3,1) both}
+  @keyframes frTitlePop{0%{opacity:0;transform:scale(.7)}70%{opacity:1;transform:scale(1.08)}100%{opacity:1;transform:none}}
+  @keyframes frShine{to{background-position:220% 0}}
+  .fr-rows{display:flex;flex-direction:column;gap:8px}
+  .fr-row{display:flex;align-items:center;gap:14px;padding:11px 16px;border-radius:14px;background:rgba(255,255,255,.9);
+    border:1px solid #e3e8f1;font-weight:900;opacity:0;
+    animation:frRowIn .55s cubic-bezier(.2,1.25,.35,1) both;animation-delay:var(--d,0s)}
+  @keyframes frRowIn{0%{opacity:0;transform:translateX(-28px) scale(.96)}100%{opacity:1;transform:none}}
+  .fr-row.win{background:linear-gradient(100deg,#fff8dc,#ffe6a0);border:2px solid #f0c94a;
+    box-shadow:0 0 0 4px rgba(255,205,64,.2),0 12px 36px rgba(240,180,20,.34);
+    animation:frRowWinIn .7s cubic-bezier(.16,1.35,.3,1) both,frWinPulse 2s ease-in-out 1.3s infinite;
+    animation-delay:var(--d,0s),calc(var(--d,0s) + 1.3s)}
+  @keyframes frRowWinIn{0%{opacity:0;transform:translateX(-34px) scale(.9)}60%{opacity:1;transform:translateX(4px) scale(1.06)}100%{opacity:1;transform:none}}
+  @keyframes frWinPulse{0%,100%{box-shadow:0 0 0 4px rgba(255,205,64,.2),0 12px 36px rgba(240,180,20,.34)}
+    50%{box-shadow:0 0 0 10px rgba(255,205,64,.12),0 16px 50px rgba(255,180,0,.55)}}
+  .fr-rank{font-size:15px;font-weight:900;color:#8a93a5;min-width:34px}
+  .fr-row.win .fr-rank{color:#b8860b}
+  .fr-name{font-size:19px;font-weight:900;color:var(--ink);flex:1}
+  .fr-row.win .fr-name{font-size:22px;color:#6b4700}
+  .fr-votes{font-size:20px;font-weight:900;color:var(--accent)}
+  .fr-row.win .fr-votes{color:#b8860b}
+  .fr-champ{margin-top:2px;display:flex;flex-direction:column;align-items:center;gap:4px;opacity:0;
+    animation:frChampIn .8s cubic-bezier(.16,1.4,.3,1) both;animation-delay:var(--d,0s)}
+  @keyframes frChampIn{0%{opacity:0;transform:scale(.4) rotate(-6deg)}65%{opacity:1;transform:scale(1.12) rotate(2deg)}100%{opacity:1;transform:none}}
+  .fr-champ-lbl{font-size:13px;font-weight:900;letter-spacing:.34em;color:#a9770a}
+  .fr-champ-name{font-size:clamp(30px,4vw,50px);font-weight:900;line-height:1.25;letter-spacing:.02em;color:#5a3a00;
+    padding:4px 28px;border-radius:999px;background:linear-gradient(100deg,#ffe680,#fffbe6 30%,#ffd23f 55%,#ffb300 80%,#ffe680);
+    background-size:200% 100%;animation:frShine 2.4s linear infinite;
+    box-shadow:0 0 0 4px rgba(255,205,64,.26),0 16px 46px rgba(255,170,0,.4)}
+  .fr-close{margin-top:8px;align-self:center;font:inherit;font-size:13px;font-weight:900;border:1px solid #c9d0da;
+    background:#fff;border-radius:999px;padding:9px 34px;cursor:pointer}
+  .fr-close:hover{border-color:#8a93a5}
+  @media (prefers-reduced-motion:reduce){
+    .finalov::before,.finalov::after,.final-res,.fr-title,.fr-row,.fr-row.win,.fr-champ,.fr-champ-name{animation:none !important}
+    .fr-row,.fr-champ{opacity:1 !important}
+  }
 </style>
 <div class="app">
 
@@ -331,6 +388,7 @@
 
   <!-- 決勝：結果発表（動画なし） -->
   <div class="finalov" id="finalOv" role="dialog" aria-live="polite">
+    <canvas class="fx-canvas" id="fxCanvas" aria-hidden="true"></canvas>
     <div class="final-res" id="finalRes"></div>
   </div>
 
@@ -507,7 +565,7 @@
       boardRef = DB.ref('tourney/board');
       setCloudStatus('Firebaseに接続中…', '');
       boardRef.on('value', function(snap){
-        setCloudStatus('Firebase接続中（管理用とリアルタイム連動）', 'ok');
+        setCloudStatus('接続中', 'ok');
         var v = snap.val();
         if(typeof v === 'string'){ try{ v = JSON.parse(v); }catch(e){ v = null; } }
         var wasOpen = state.votingOpen, wasExp = voteExpired();
@@ -894,6 +952,7 @@
     if(!fs){
       if(finalState.active){
         finalState = { key: null, active: false };
+        stopFinalFx();
         ov.classList.remove('show');
       }
       return;
@@ -903,6 +962,109 @@
     finalState = { key: key, active: true };
     showFinalResults(fs);
   }
+  /* 決勝結果の演出：紙吹雪・花火（canvas）。再生できない環境では静かに何もしない */
+  var finalFx = null;
+  function stopFinalFx(){
+    if(!finalFx) return;
+    finalFx.stop = true;
+    try{ cancelAnimationFrame(finalFx.raf); }catch(e){}
+    try{ window.removeEventListener('resize', finalFx.resize); }catch(e){}
+    finalFx = null;
+  }
+  function startFinalFx(){
+    stopFinalFx();
+    var cv = document.getElementById('fxCanvas');
+    if(!cv) return;
+    var ctx = null;
+    try{ ctx = cv.getContext ? cv.getContext('2d') : null; }catch(e){ ctx = null; }
+    if(!ctx) return;
+    var COLORS = ['#ffd23f', '#ff8a3d', '#ff5a7a', '#7c5cff', '#3ddc97', '#4cc9f0', '#fff3b0', '#ffffff'];
+    var fx = { stop:false, raf:0, parts:[], nextBurst:0, w:0, h:0, ctx:ctx, cv:cv };
+    function resize(){
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      fx.w = cv.clientWidth || window.innerWidth || 1024;
+      fx.h = cv.clientHeight || window.innerHeight || 768;
+      cv.width = Math.floor(fx.w * dpr); cv.height = Math.floor(fx.h * dpr);
+      try{ ctx.setTransform(dpr, 0, 0, dpr, 0, 0); }catch(e){}
+    }
+    fx.resize = resize;
+    function confetti(n){
+      for(var i = 0; i < n; i++){
+        fx.parts.push({
+          x: Math.random() * fx.w, y: -24 - Math.random() * fx.h * 0.45,
+          vx: (Math.random() - .5) * 1.8, vy: 2 + Math.random() * 3.4,
+          w: 6 + Math.random() * 8, h: 9 + Math.random() * 10,
+          rot: Math.random() * Math.PI, vr: (Math.random() - .5) * .3,
+          c: COLORS[(Math.random() * COLORS.length) | 0], life: 1,
+          shape: Math.random() < .28 ? 1 : 0, decay: .0022
+        });
+      }
+    }
+    function burst(x, y){
+      var n = 48 + ((Math.random() * 26) | 0);
+      var c1 = COLORS[(Math.random() * COLORS.length) | 0];
+      var c2 = COLORS[(Math.random() * COLORS.length) | 0];
+      for(var i = 0; i < n; i++){
+        var a = (Math.PI * 2 * i) / n + Math.random() * .12;
+        var sp = 2.2 + Math.random() * 5.4;
+        fx.parts.push({
+          x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp + .9,
+          w: 5 + Math.random() * 4, h: 5 + Math.random() * 4,
+          rot: Math.random() * Math.PI, vr: (Math.random() - .5) * .5,
+          c: Math.random() < .5 ? c1 : c2, life: 1,
+          shape: 2, decay: .012 + Math.random() * .012
+        });
+      }
+    }
+    function frame(now){
+      if(fx.stop) return;
+      if(!fx.w || !fx.h) resize();
+      ctx.clearRect(0, 0, fx.w, fx.h);
+      if(now > fx.nextBurst){
+        burst(fx.w * (.14 + Math.random() * .72), fx.h * (.14 + Math.random() * .34));
+        fx.nextBurst = now + 650 + Math.random() * 700;
+      }
+      var rain = 0;
+      for(var r = 0; r < fx.parts.length; r++){ if(fx.parts[r].shape !== 2) rain++; }
+      if(rain < 150) confetti(3);
+      for(var i = fx.parts.length - 1; i >= 0; i--){
+        var p = fx.parts[i];
+        if(p.shape === 2){
+          p.vx *= .972; p.vy = p.vy * .972 + .12;
+        }else{
+          p.vx += Math.sin((now + i * 37) / 500) * .012;
+          p.vy = Math.min(p.vy + .03, 5.4);
+        }
+        p.life -= p.decay;
+        p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+        if(p.life <= 0 || p.y > fx.h + 50 || p.x < -70 || p.x > fx.w + 70){
+          fx.parts.splice(i, 1); continue;
+        }
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+        ctx.translate(p.x, p.y); ctx.rotate(p.rot);
+        ctx.fillStyle = p.c;
+        if(p.shape === 0){
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+        }else if(p.shape === 1){
+          ctx.beginPath(); ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2); ctx.fill();
+        }else{
+          ctx.beginPath(); ctx.arc(0, 0, Math.max(.6, p.w * p.life / 2), 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+      fx.raf = requestAnimationFrame(frame);
+    }
+    resize();
+    confetti(150);
+    burst(fx.w * .2, fx.h * .28);
+    burst(fx.w * .8, fx.h * .28);
+    fx.nextBurst = 900;
+    try{ window.addEventListener('resize', resize); }catch(e){}
+    finalFx = fx;
+    try{ fx.raf = requestAnimationFrame(frame); }catch(e){}
+  }
+
   function showFinalResults(fs){
     var ov = document.getElementById('finalOv');
     var res = document.getElementById('finalRes');
@@ -910,18 +1072,23 @@
     var ranks = (fs && fs.ranks) || [];
     var medals = ['🥇 1位', '🥈 2位', '🥉 3位'];
     var rows = ranks.map(function(r, i){
-      return '<div class="fr-row' + (r.win ? ' win' : '') + '"><span class="fr-rank">' + (medals[i] || ((i + 1) + '位')) +
-        '</span><span class="fr-name">' + esc(r.name || '？') + '</span>' +
+      var isWin = !!r.win;
+      return '<div class="fr-row' + (isWin ? ' win' : '') + '" style="--d:' + (0.45 + i * 0.26).toFixed(2) + 's">' +
+        '<span class="fr-rank">' + (medals[i] || ((i + 1) + '位')) + '</span>' +
+        '<span class="fr-name">' + (isWin ? '👑 ' : '') + esc(r.name || '？') + '</span>' +
         '<span class="fr-votes">' + (Number(r.votes) || 0) + '票</span></div>';
-    });
+    }).join('');
     var champ = '';
     for(var i = 0; i < ranks.length; i++){ if(ranks[i].win) champ = ranks[i].name; }
-    res.innerHTML = '<div class="fr-title">結果発表</div>' + rows.join('') +
-      (champ ? '<div class="fr-champ">🏆 優勝：' + esc(champ) + '</div>' : '') +
+    var dChamp = (0.45 + ranks.length * 0.26 + 0.2).toFixed(2);
+    res.innerHTML = '<div class="fr-title">🎉 結果発表 🎉</div><div class="fr-rows">' + rows + '</div>' +
+      (champ ? '<div class="fr-champ" style="--d:' + dChamp + 's"><span class="fr-champ-lbl">🏆 優勝 🏆</span>' +
+        '<span class="fr-champ-name">' + esc(champ) + '</span></div>' : '') +
       '<button type="button" class="fr-close" id="finalClose">閉じる</button>';
     ov.classList.add('show');
     var btn = document.getElementById('finalClose');
-    if(btn) btn.onclick = function(){ ov.classList.remove('show'); };
+    if(btn) btn.onclick = function(){ stopFinalFx(); ov.classList.remove('show'); };
+    startFinalFx();
   }
 
   /* ---------- 投票確認モーダル ---------- */
@@ -1040,7 +1207,6 @@
   }
 })();
 </script>
-
 <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
