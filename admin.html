@@ -718,13 +718,32 @@
     if(!wr.width || !wr.height){ svg.innerHTML = ''; return; }
     var sl = wrap.scrollLeft || 0, stp = wrap.scrollTop || 0;
     svg.setAttribute('viewBox', '0 0 ' + wr.width + ' ' + wr.height);
-    var out = '';
+    var out = '', onOut = '';
     function box(m){
       var el = wrap.querySelector('.match[data-m="' + m + '"]');
       if(!el) return null;
       var r = el.getBoundingClientRect();
       return { l:r.left - wr.left + sl, r:r.right - wr.left + sl,
                cy:r.top - wr.top + stp + r.height / 2 };
+    }
+    /* 前の回戦の「教室の枠」1つずつから線を引き、次の回戦のカード中央へまとめる。
+       勝った教室の枠の線は太い強調線にして、あとから重ねて描く。 */
+    function rowLines(pb, cb, mx, rows){
+      var drew = false;
+      for(var i = 0; rows && i < rows.length; i++){
+        var r = rows[i].getBoundingClientRect();
+        if(!r.width || !r.height) continue;
+        var y = r.top - wr.top + stp + r.height / 2;
+        var d = 'M' + pb.r.toFixed(1) + ' ' + y.toFixed(1) + ' H' + mx.toFixed(1) +
+                ' V' + cb.cy.toFixed(1) + ' H' + cb.l.toFixed(1);
+        if(/(^|\s)win(\s|$)/.test(rows[i].className || '')) onOut += '<path class="on" d="' + d + '"/>';
+        else out += '<path d="' + d + '"/>';
+        drew = true;
+      }
+      if(!drew){
+        out += '<path d="M' + pb.r.toFixed(1) + ' ' + pb.cy.toFixed(1) + ' H' + mx.toFixed(1) +
+               ' V' + cb.cy.toFixed(1) + ' H' + cb.l.toFixed(1) + '"/>';
+      }
     }
     MATCH_IDS.forEach(function(c){
       var cb = box(c);
@@ -734,12 +753,11 @@
         var pb = box(ref.m);
         if(!pb) return;
         var mx = pb.r + Math.max(16, (cb.l - pb.r) / 2);
-        var on = winnerOf(ref.m) ? ' class="on"' : '';
-        out += '<path' + on + ' d="M' + pb.r.toFixed(1) + ' ' + pb.cy.toFixed(1) +
-               ' H' + mx.toFixed(1) + ' V' + cb.cy.toFixed(1) + ' H' + cb.l.toFixed(1) + '"/>';
+        rowLines(pb, cb, mx, wrap.querySelectorAll(
+          '.match[data-m="' + ref.m + '"] .side, .match[data-m="' + ref.m + '"] .slot'));
       });
     });
-    svg.innerHTML = out;
+    svg.innerHTML = out + onOut;
   }
 
   /* ================= 描画：参加者・お題・投票 ================= */
