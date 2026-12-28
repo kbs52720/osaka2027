@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>大阪ブロック年末会議　対応トーナメント｜管理用</title>
+<title>【テスト】大阪ブロック年末会議　対応トーナメント｜管理用</title>
 <style>
 
   *,*::before,*::after{box-sizing:border-box}
@@ -180,7 +180,7 @@
     <div class="brand">
       <span class="mark"></span><span class="bt">大阪ブロック年末会議　対応トーナメント</span>
       <span class="tagline">管理用</span>
-      <span id="testBadge" style="display:none;font:900 12px/1.4 Inter,'Yu Gothic UI',sans-serif;background:#b3261e;color:#fff;border-radius:999px;padding:6px 12px;white-space:nowrap">テスト用・別データ</span>
+      <span id="testBadge" style="font:900 12px/1.4 Inter,'Yu Gothic UI',sans-serif;background:#b3261e;color:#fff;border-radius:999px;padding:6px 12px;white-space:nowrap">テスト用・別データ</span>
     </div>
     <div class="hacts">
       <span id="cloudStatus" style="font:800 12px/1.4 Inter,'Yu Gothic UI',sans-serif;padding:6px 12px;border-radius:999px;border:1px solid #d9dee6;background:#fff;color:#79818f;white-space:nowrap">同期: 確認中…</span>
@@ -287,10 +287,9 @@
     databaseURL: "https://tournament-9ba9b-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "tournament-9ba9b"
   };
+  var IS_TEST = true;
+  var ROOT = 'tourney/test';
   /* テスト用ページ（admin_test.html / display_test.html、または ?test=1）は別のデータ領域を使う */
-  var IS_TEST = /_test(?:\.html)?$/i.test(location.pathname) || /[?&]test=1(?:&|$)/.test(location.search);
-  var ROOT = IS_TEST ? 'tourney/test' : 'tourney';
-  if(IS_TEST){ try{ document.title = '【テスト】' + document.title; var _tb = document.getElementById('testBadge'); if(_tb) _tb.style.display = ''; }catch(e){} }
   var DB = null, boardRef = null, votesRef = null;
   var CLOUD = { ready: false };
   var ROOM_NAMES = ['梅田','京橋','新大阪','天王寺','寝屋川','枚方','門真','高槻','本町','松原','阪急茨木','JR茨木'];

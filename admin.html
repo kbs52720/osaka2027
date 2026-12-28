@@ -287,10 +287,9 @@
     databaseURL: "https://tournament-9ba9b-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "tournament-9ba9b"
   };
+  var IS_TEST = false;
+  var ROOT = 'tourney';
   /* テスト用ページ（admin_test.html / display_test.html、または ?test=1）は別のデータ領域を使う */
-  var IS_TEST = /_test(?:\.html)?$/i.test(location.pathname) || /[?&]test=1(?:&|$)/.test(location.search);
-  var ROOT = IS_TEST ? 'tourney/test' : 'tourney';
-  if(IS_TEST){ try{ document.title = '【テスト】' + document.title; var _tb = document.getElementById('testBadge'); if(_tb) _tb.style.display = ''; }catch(e){} }
   var DB = null, boardRef = null, votesRef = null;
   var CLOUD = { ready: false };
   var ROOM_NAMES = ['梅田','京橋','新大阪','天王寺','寝屋川','枚方','門真','高槻','本町','松原','阪急茨木','JR茨木'];
