@@ -328,7 +328,7 @@
 
   <header class="top">
     <div class="brand"><span class="mark"></span><span class="bt">大阪ブロック年末会議　対応トーナメント</span></div>
-    <div class="brand"><span class="bt sub">表示用</span></div>
+    <div class="brand"><span class="bt sub">表示用</span><span id="testBadge" style="display:none;font:900 12px/1.4 Inter,'Yu Gothic UI',sans-serif;background:#b3261e;color:#fff;border-radius:999px;padding:6px 12px;margin-left:8px;white-space:nowrap">テスト用・別データ</span></div>
   </header>
 
   <section class="topic">
@@ -411,6 +411,10 @@
     databaseURL: "https://tournament-9ba9b-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "tournament-9ba9b"
   };
+  /* テスト用ページ（admin_test.html / display_test.html、または ?test=1）は別のデータ領域を使う */
+  var IS_TEST = /_test(?:\.html)?$/i.test(location.pathname) || /[?&]test=1(?:&|$)/.test(location.search);
+  var ROOT = IS_TEST ? 'tourney/test' : 'tourney';
+  if(IS_TEST){ try{ document.title = '【テスト】' + document.title; var _tb = document.getElementById('testBadge'); if(_tb) _tb.style.display = ''; }catch(e){} }
   var DB = null, boardRef = null;
   var ROOM_NAMES = ['梅田','京橋','新大阪','天王寺','寝屋川','枚方','門真','高槻','本町','松原','阪急茨木','JR茨木'];
   var NAMES_DEFAULT = ROOM_NAMES.slice();
@@ -562,7 +566,7 @@
     try{
       if(!firebase.apps || !firebase.apps.length) firebase.initializeApp(FB_CFG);
       DB = firebase.database();
-      boardRef = DB.ref('tourney/board');
+      boardRef = DB.ref(ROOT + '/board');
       setCloudStatus('Firebaseに接続中…', '');
       boardRef.on('value', function(snap){
         setCloudStatus('接続中', 'ok');
@@ -619,7 +623,7 @@
     if(!key || !DB) return;
     try{
       var room = myRoom;
-      ownRef = DB.ref('tourney/votes/' + m + '/' + room);
+      ownRef = DB.ref(ROOT + '/votes/' + m + '/' + room);
       ownRef.on('value', function(snap){
         if(watchKey !== key) return;
         var v = snap.val();
@@ -749,7 +753,7 @@
     myVotes[m] = { choice: side, room: myRoom, at: rec.at };
     renderVote();
     try{
-      DB.ref('tourney/votes/' + m + '/' + myRoom).set(rec).then(function(){
+      DB.ref(ROOT + '/votes/' + m + '/' + myRoom).set(rec).then(function(){
         flash(myRoom + ' として投票しました。', 'ok');
       }).catch(function(){
         delete myVotes[m];
@@ -1225,6 +1229,5 @@
   }
 })();
 </script>
-<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
 </body>
 </html>
